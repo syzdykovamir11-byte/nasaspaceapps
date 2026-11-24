@@ -1,13 +1,15 @@
 "use client";
 
 import { THEME_EVENT } from "@/lib/theme";
+import { useLang } from "@/lib/i18n/lang";
+import { placeLabel } from "@/lib/i18n/format";
 import "leaflet/dist/leaflet.css";
 import type { Feature, FeatureCollection } from "geojson";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, GeoJSON, MapContainer, Pane, Polygon, Polyline, TileLayer, Tooltip, useMap, useMapEvents, ZoomControl } from "react-leaflet";
 import { MIN_DRAW_ZOOM, type LatLon } from "@/lib/map/geo";
 import { mapInsets } from "@/lib/map/layout";
-import type { ViewMode } from "@/lib/map/gibs";
+import { HLS_MIN_ZOOM, type ViewMode } from "@/lib/map/gibs";
 import type { DemoPoint } from "@/lib/power/types";
 import basemap from "@/data/basemap.json";
 import styles from "./PointMap.module.css";
@@ -156,6 +158,7 @@ function Markers({
   surface,
 }: Props & { ink: string; accent: string; surface: string }) {
   const sides = useLabelSides(points);
+  const lang = useLang();
   return (
     <>
       {points.map((p) => {
@@ -176,7 +179,7 @@ function Markers({
           >
             {/* key by side: Leaflet tooltips do not move when the direction prop changes. */}
             <Tooltip key={side} permanent direction={DIRECTION[side]} offset={OFFSET[side]} className={styles.label}>
-              {p.label}
+              {placeLabel(lang, p.id, p.label)}
             </Tooltip>
           </CircleMarker>
           </Fragment>
@@ -259,6 +262,8 @@ interface MapProps extends Props {
   mode: ViewMode;
   /** GIBS tile URL template for the satellite or NDVI view; null on the plain map. */
   tileUrl: string | null;
+  /** Sharper HLS tiles drawn above the main imagery from HLS_MIN_ZOOM, bottom layer first. */
+  detailUrls?: string[];
   tileAttribution: string;
   onImageryError: () => void;
   onImageryLoad: () => void;
@@ -292,6 +297,7 @@ export default function PointMap({
   onSelect,
   mode,
   tileUrl,
+  detailUrls = [],
   tileAttribution,
   onImageryError,
   onImageryLoad,
@@ -303,6 +309,7 @@ export default function PointMap({
   onZoom,
   fill = false,
 }: MapProps) {
+  const lang = useLang();
   // Re-render when the Light / Dark switch changes, so marker colours follow the theme without a reload.
   const [scheme, setScheme] = useState(0);
   useEffect(() => {
@@ -312,7 +319,7 @@ export default function PointMap({
   }, []);
   // Leaflet writes marker colours as SVG attributes, so read the theme tokens (again only when the scheme changes).
   const { ink, accent, surface } = useMemo(
-    () => ({ ink: cssVar("--text", "#1f2a1f"), accent: cssVar("--accent", "#2f6b3a"), surface: cssVar("--surface", "#ffffff") }),
+    () => ({ ink: cssVar("--text", "#111111"), accent: cssVar("--accent", "#111111"), surface: cssVar("--surface", "#ffffff") }),
     // `scheme` is the trigger: the CSS variables change with the theme switch, which React cannot see.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [scheme],
@@ -329,7 +336,11 @@ export default function PointMap({
     <div
       className={`${styles.wrap} ${fill ? styles.fill : ""}`}
       role="region"
-      aria-label="Map of northern Kazakhstan with the four demo places and your field. With a keyboard, use the place list and the field tools in the panel instead."
+      aria-label={
+        lang === "ru"
+          ? "Карта севера Казахстана с четырьмя демо-местами и вашим полем. С клавиатуры пользуйтесь списком мест и инструментами поля на панели."
+          : "Map of northern Kazakhstan with the four demo places and your field. With a keyboard, use the place list and the field tools in the panel instead."
+      }
     >
       <MapContainer
         // Beside the floating panels (from 1280px) fit the points themselves; on narrow screens keep the wider area.
@@ -341,9 +352,16 @@ export default function PointMap({
         // undo the offset that keeps the places clear of the panels.
         maxBounds={fill ? WIDE_BOUNDS : BOUNDS}
         minZoom={4}
-        maxZoom={13}
+        maxZoom={14}
         keyboard={false}
-        scrollWheelZoom={false}
+        // Zoom with the mouse wheel, a trackpad pinch, a two-finger pinch on touch screens or a double tap,
+        // not only the +/- buttons. Half steps keep wheel zoom smooth.
+        scrollWheelZoom
+        touchZoom
+        zoomSnap={0.5}
+        zoomDelta={0.5}
+        wheelPxPerZoomLevel={90}
+        wheelDebounceTime={30}
         attributionControl
         className={styles.map}
       >
@@ -352,15 +370,20 @@ export default function PointMap({
             key={tileUrl}
             url={tileUrl}
             maxNativeZoom={9}
-            maxZoom={13}
+            maxZoom={14}
             attribution={tileAttribution}
             eventHandlers={tileHandlers}
           />
         )}
+        {tileUrl &&
+          detailUrls.map((url, i) => (
+            // Empty or cloudy days are transparent or white; days nearer the imagery date sit on top.
+            <TileLayer key={url} url={url} minZoom={HLS_MIN_ZOOM} maxNativeZoom={12} maxZoom={14} zIndex={2 + i} />
+          ))}
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field
             (overlay pane, z 400), even when the layer is re-created. Keyed by mode: the style is set at creation. */}
         <Pane name="borders" style={{ zIndex: 350 }}>
-          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution="Borders: Natural Earth" />
+          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution={lang === "ru" ? "Границы: Natural Earth" : "Borders: Natural Earth"} />
         </Pane>
         <Markers
           points={points}
@@ -378,7 +401,7 @@ export default function PointMap({
         {!field && fieldCenter && (
           <CircleMarker center={fieldCenter} radius={9} pathOptions={{ color: ink, fillColor: accent, weight: 2, fillOpacity: 1 }} interactive={false}>
             <Tooltip permanent direction="right" offset={[10, 0]} className={styles.label}>
-              Your field
+              {lang === "ru" ? "Ваше поле" : "Your field"}
             </Tooltip>
           </CircleMarker>
         )}

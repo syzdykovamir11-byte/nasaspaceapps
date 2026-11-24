@@ -1,9 +1,14 @@
 import { GRID_LAT_DEG, GRID_LON_DEG, GRID_SOURCE_URL } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
+import { useLang } from "@/lib/i18n/lang";
 import styles from "./DataMethod.module.css";
 
 /** One panel that lists every dataset, its resolution and coverage, each processing step, and the limits. */
 export function DataMethod({ series }: { series: PowerSeries | null }) {
+  return useLang() === "ru" ? <DataMethodRu series={series} /> : <DataMethodEn series={series} />;
+}
+
+function DataMethodEn({ series }: { series: PowerSeries | null }) {
   return (
     <section aria-labelledby="data-method" className={styles.section}>
       <h2 id="data-method" className={styles.heading}>Data &amp; method</h2>
@@ -54,7 +59,7 @@ export function DataMethod({ series }: { series: PowerSeries | null }) {
           <dd>
             FAO Irrigation Water Management Training Manual 3 (growing period, seasonal water need), FAO-56 Table 22
             (rooting depth), and the Government of Saskatchewan (legume nitrogen fixation). These are global or Canadian
-            reference values, not values from Kazakhstan. Links are in the rotation section.
+            reference values, not values from Kazakhstan. Links are under “Crop data sources” on this tab.
           </dd>
           <dt>NASA GIBS imagery (Satellite and NDVI views)</dt>
           <dd>
@@ -62,7 +67,17 @@ export function DataMethod({ series }: { series: PowerSeries | null }) {
             composite, available from 12 Feb 2025 (GIBS WMTS capabilities, read 15 Nov 2026). Served at zoom level 9,
             about 180&nbsp;m per pixel at these latitudes. The image date is 15 July of the season on screen when the layer
             has it, otherwise 15 July of the latest year; the date shown under the map is the one used. Needs the internet.
-            These are context layers: no result in the tool is computed from them.
+            These are context layers: no result in the tool is computed from them. Clouds can hide the ground, and true colour
+            images combine several satellite passes, which can leave visible seams. NDVI runs from 0.1 (bare, dry or sparse) to
+            1.0 (dense green plants); values below 0, such as open water, are left clear, and low values can also come from
+            cloud or snow, not only from bare soil.
+          </dd>
+          <dt>NASA HLS imagery (Satellite view, zoomed in)</dt>
+          <dd>
+            Harmonized Landsat Sentinel-2, HLS S30 (Sentinel-2) and HLS L30 (Landsat 8/9), 30&nbsp;m, served by GIBS up to
+            zoom level 12 (capabilities read 24 Nov 2026). From zoom level 10 the tool lays the days from 8 days before to 8
+            days after the image date over MODIS, the nearest day on top. One day covers only part of the area and may be
+            cloudy. Display only: no result is computed from it.
           </dd>
           <dt>Map borders</dt>
           <dd>Natural Earth country and province borders (public domain), clipped to this area.</dd>
@@ -139,10 +154,166 @@ export function DataMethod({ series }: { series: PowerSeries | null }) {
           text. All data on screen comes from the sources above.
         </p>
         <p>
-          The optional &quot;In plain words&quot; box on the Crops tab is written by Google Gemini when you ask for it. It
+          The &quot;Summary&quot; box on the Crops tab is written by Google Gemini once a rotation is filled in. It
           receives only the facts shown on the rotation cards and may cite only NASA POWER and the FAO and Saskatchewan
           sources listed there. The app rejects an answer that adds any number not in those facts, a web link, or another
           source. The summary is labelled as AI-written; the cards stay the reference.
+        </p>
+      </details>
+    </section>
+  );
+}
+
+/** The same panel in Russian. Numbers, dates and claims are the same as in the English panel. */
+function DataMethodRu({ series }: { series: PowerSeries | null }) {
+  return (
+    <section aria-labelledby="data-method" className={styles.section}>
+      <h2 id="data-method" className={styles.heading}>Данные и метод</h2>
+      <details className={styles.panel}>
+        <summary>Показать наборы данных, шаги обработки и ограничения</summary>
+
+        <h3>Наборы данных</h3>
+        <dl className={styles.list}>
+          <dt>NASA POWER Daily API (метеорология)</dt>
+          <dd>
+            Параметры T2M_MIN (суточный минимум температуры воздуха на высоте 2&nbsp;м, °C), T2M_MAX (суточный максимум,
+            °C), T2M (среднесуточная, °C) и PRECTOTCORR (скорректированные осадки, мм/сутки). Сетка {GRID_LAT_DEG}° по
+            широте × {GRID_LON_DEG}° по долготе (
+            <a href={GRID_SOURCE_URL} target="_blank" rel="noreferrer">
+              методика POWER
+            </a>
+            ), около 56 × 40–44&nbsp;км на этих широтах. Ежедневно, с 1 января 1981 по 31 октября 2026 года. Сезоны с 1981 по
+            2026 год взяты из MERRA-2; октябрь 2026 года — из GEOS-IT и находится вне вегетационного сезона (проверено по
+            заголовкам ответа API в точке Астаны).
+            {series && (
+              <>
+                {" "}
+                Это место: API {series.source.apiVersion}, источники {series.source.sources.join(", ")}, стандарт времени{" "}
+                {series.source.timeStandard}, загружено {series.source.downloaded}.{" "}
+                <a href={series.source.requestUrl} target="_blank" rel="noreferrer">
+                  URL запроса
+                </a>
+                .
+              </>
+            )}
+          </dd>
+          <dt>NASA POWER Daily API (почва)</dt>
+          <dd>
+            Параметр GWETROOT, влажность почвы в корневом слое: 0 — совсем сухая почва, 1 — насыщена водой, без единиц. Та
+            же сетка, точки и дни, что выше; это модельная оценка (MERRA-2), а не измерение в поле. Загружено 15 ноября 2026
+            года для 4 демо-мест; нарисованное поле получает её тем же живым запросом.
+            {series?.soilSource && (
+              <>
+                {" "}
+                <a href={series.soilSource.requestUrl} target="_blank" rel="noreferrer">
+                  URL запроса
+                </a>
+                .
+              </>
+            )}
+          </dd>
+          <dt>Свойства культур</dt>
+          <dd>
+            Учебное пособие FAO по управлению поливной водой № 3 (период вегетации, сезонная потребность в воде), FAO-56,
+            таблица 22 (глубина корней) и Правительство Саскачевана (связывание азота бобовыми). Это мировые или канадские
+            справочные значения, а не значения из Казахстана. Ссылки — в блоке «Источники данных о культурах» на этой вкладке.
+          </dd>
+          <dt>Снимки NASA GIBS (виды «Спутник» и NDVI)</dt>
+          <dd>
+            MODIS Terra Corrected Reflectance (True Color), доступен с 24 февраля 2000 года, и MODIS Terra NDVI, 8-дневный
+            композит, доступен с 12 февраля 2025 года (возможности GIBS WMTS, прочитано 15 ноября 2026 года). Отдаются на
+            уровне масштаба 9, около 180&nbsp;м на пиксель на этих широтах. Дата снимка — 15 июля показанного сезона, если
+            слой её содержит, иначе 15 июля последнего года; под картой показана использованная дата. Нужен интернет. Это
+            слои для контекста: ни один результат инструмента по ним не считается. Облака могут закрывать землю, а снимки в
+            естественных цветах собраны из нескольких пролётов спутника, поэтому могут быть видны швы. NDVI идёт от 0,1
+            (голая, сухая или редкая растительность) до 1,0 (густые зелёные растения); значения ниже 0, например открытая
+            вода, оставлены прозрачными, а низкие значения могут давать и облака или снег, а не только голая почва.
+          </dd>
+          <dt>Снимки NASA HLS (вид «Спутник» при приближении)</dt>
+          <dd>
+            Harmonized Landsat Sentinel-2: HLS S30 (Sentinel-2) и HLS L30 (Landsat 8/9), 30&nbsp;м, GIBS отдаёт их до уровня
+            масштаба 12 (возможности прочитаны 24 ноября 2026 года). С уровня 10 инструмент кладёт поверх MODIS снимки за дни
+            от 8 дней до 8 дней после даты снимка, ближайший день сверху. Один день покрывает только часть территории и может быть
+            облачным. Только для показа: ни один результат по ним не считается.
+          </dd>
+          <dt>Границы на карте</dt>
+          <dd>Границы стран и областей Natural Earth (общественное достояние), обрезанные по этому району.</dd>
+          <dt>Метеостанция для проверки</dt>
+          <dd>NOAA GHCN-Daily, станция KZ000028952 Kustanai (WMO 28952), суточные осадки и минимальная температура, 1902–2025 с пропусками после 2005 года; см. data/stations в репозитории.</dd>
+        </dl>
+
+        <h3>Шаги обработки</h3>
+        <ol className={styles.steps}>
+          <li>Один раз загрузить суточные ряды POWER для 4 демо-точек и сохранить их, чтобы демо работало без интернета.</li>
+          <li>Проверить единицы (°C, мм/сутки), что каждый день на месте и идёт по порядку, и значение-заполнитель (−999, не найдено).</li>
+          <li>
+            Вегетационный сезон 1 апреля – 30 сентября (наш выбор для севера Казахстана). Для каждого сезона: самая длинная
+            серия дней с осадками меньше 1&nbsp;мм (CDD) и число дней с минимумом ниже 0&nbsp;°C (FD), оба по определениям
+            ETCCDI, только внутри сезона.
+          </li>
+          <li>
+            Влажность почвы: среднее суточного GWETROOT за то же окно сезона, округлённое до 2 знаков. Здесь меньшее значение
+            (более сухая почва) считается худшим. Проверки: без единиц, все значения в пределах 0–1, те же дни и точка, что у
+            погодных данных.
+          </li>
+          <li>
+            Сравнить выбранный сезон с другими сезонами с 1981 года в той же точке. Среди худших 10% — «Необычно», среди
+            худших 25% — «Внимание». Эти пороги — наш выбор.
+          </li>
+          <li>
+            Дни между заморозками для каждого календарного года: от последнего дня ниже 0&nbsp;°C до 15 июля до первого 15
+            июля или позже. Окно сезона и граница 15 июля выбраны для севера Казахстана; для поля в другом месте их нужно
+            сначала проверить. Посчитать годы, в которых дней было не меньше, чем нужно каждой культуре от посева до уборки
+            (ваше значение или наименьшее значение FAO).
+          </li>
+          <li>Типичный год: доля лет с заморозками в каждом месяце и медиана месячных осадков, 1981–2025.</li>
+          <li>
+            Независимая проверка: POWER в точке Костаная против станции NOAA GHCN-Daily Kustanai (около 1&nbsp;км), 25
+            вегетационных сезонов 1981–2005 по осадкам и 26 (1981–2006) по минимальной температуре. Корреляция по сезонам:
+            сумма осадков 0,80, самый длинный засушливый период 0,87 (0,44 без экстремального сезона 1991 года), дни с
+            заморозками 0,89. В среднем POWER даёт на 6&nbsp;мм меньше осадков за сезон, самый длинный засушливый период
+            примерно на 2 дня короче и на 4 дня с заморозками больше, чем станция; обе даты заморозков в POWER примерно на 2
+            дня позже, поэтому дни между заморозками в среднем различаются меньше чем на день. Самый длинный засушливый период
+            на станции тоже в 1991 году. Другие точки и более поздние годы так не проверялись.
+          </li>
+          <li>
+            Ваше поле: площадь нарисованного контура считается на сфере (тот же метод, что в Leaflet.draw и Turf), а его центр
+            — среднее углов. Погода для этого центра берётся живым запросом к NASA POWER за тот же период и с теми же
+            параметрами, что и для демо-мест, и проверяется так же (единицы, пропущенные дни, значения-заполнители).
+          </li>
+          <li>
+            Основные результаты для 4 демо-мест (индексы сезонов, места в рейтинге, дни между заморозками, даты заморозков,
+            типичный год) также посчитаны отдельно на Python по исходным файлам, и автоматические тесты проверяют, что
+            приложение с ними совпадает.
+          </li>
+        </ol>
+
+        <h3>Ограничения</h3>
+        <ul className={styles.steps}>
+          <li>Одна ячейка сетки охватывает десятки километров. Инструмент описывает территорию вокруг точки, а не ваше поле.</li>
+          <li>POWER — модельный реанализ (MERRA-2), а не измерения станций. Он может отличаться от местных метеостанций.</li>
+          <li>Цвета говорят, что сезон был необычным для этого места. Они не говорят, что посевы пострадали.</li>
+          <li>Заморозок здесь — заморозок в воздухе на высоте 2&nbsp;м, в среднем по ячейке. Многие культуры переносят лёгкий заморозок.</li>
+          <li>
+            Влажность почвы — модельное среднее по территории, не сверенное с наземной станцией. Нет данных о типе и
+            плодородии почвы, вредителях, ценах, рынках или технике. Нет прогнозов урожая или дохода.
+          </li>
+          <li>
+            4 демо-места работают без интернета. Вашему полю и видам «Спутник» и NDVI нужен интернет. Окно сезона выбрано для
+            севера Казахстана.
+          </li>
+        </ul>
+
+        <h3>Использование ИИ</h3>
+        <p>
+          Идею придумала команда. ИИ-ассистент (Claude) помогал писать и тестировать код, проверять данные и составлять
+          тексты, включая этот перевод. Все данные на экране взяты из источников выше.
+        </p>
+        <p>
+          Блок «Кратко» на вкладке «Культуры» пишет Google Gemini. Он получает только факты с карточек севооборотов и может
+          ссылаться только на NASA POWER и источники FAO и Саскачевана, указанные там. Приложение отклоняет ответ, если в нём
+          есть число, которого нет в этих фактах, веб-ссылка или другой источник. Сводка помечена как написанная ИИ; главным
+          источником остаются карточки.
         </p>
       </details>
     </section>

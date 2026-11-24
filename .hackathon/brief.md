@@ -38,7 +38,7 @@ Also shipped (2026-11-15): "What you can do" actions with FAO sources on each th
 Planned, not shipped. These must not be claimed in the pitch until they are built:
 - Heat (TX90p) and heavy rain (Rx1day, R20mm) cards. Scope reason: the team's threat list was cut to the two indices that could be cross-checked against a station in the time available.
 - Bare-field months from NDVI: the 2026 MODIS NDVI at the demo points (near towns) showed no harvest drop, so no cropland pixel was confirmed, and the feature was not built.
-- Soil data, pest data, prices and markets, a Russian or Kazakh UI.
+- Soil data, pest data, prices and markets, a Kazakh UI. (A Russian UI was added on 2026-11-24 at the user's request; see plan.md.)
 - Actions with sources on each card, plus the Data & method panel.
 
 What we do not claim:
@@ -57,7 +57,7 @@ How a judge can check it:
 - Data & method panel, plus a "supports, not replaces, your judgement" line.
 
 ## Out of scope
-- SMAP, slope, prices, pests, accounts, a Russian or Kazakh UI, and anything from the Rotation Lab prototype. (Field drawing and NDVI as a display layer were added on 2026-11-15 at the user's request; see plan.md.)
+- SMAP, slope, prices, pests, accounts, a Kazakh UI, and anything from the Rotation Lab prototype. (Field drawing and NDVI as a display layer were added on 2026-11-15, and an EN / RU switch, sharper HLS imagery and the glass restyle on 2026-11-24, all at the user's request; see plan.md.)
 
 ## Design direction
 Mobile-first, one column, big touch targets, plain words. Colour is never the only signal: each card also has an icon and a word ("Unusual / Watch / Normal"). Calm and practical, a field-notebook feel. No banned styles (see AGENTS.md). Details to be decided in design-loop.

@@ -1,31 +1,55 @@
+/* Recessed track with a clear-glass knob that slides under the selected tab (same look as the header switches). */
 .list {
-  display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  margin: 0 0 var(--space-4);
+  --gap: var(--space-1);
+  --pad: var(--space-1);
   position: sticky;
   top: 0;
-  background: var(--card);
-  box-shadow: 0 0 0 var(--space-1) var(--surface);
   z-index: 1;
+  display: flex;
+  gap: var(--gap);
+  padding: var(--pad);
+  margin: 0 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--sw-track);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  box-shadow: var(--sw-track-shadow);
+}
+
+.knob {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
+  border-radius: var(--radius-pill);
+  background: var(--sw-knob);
+  box-shadow: var(--sw-knob-shadow);
+  transform: translateX(calc(var(--i) * (100% + var(--gap))));
+  transition: transform 480ms var(--glass-spring);
+  pointer-events: none;
 }
 
 .tab {
+  position: relative;
   flex: 1;
   min-height: 44px;
   padding: 0 var(--space-2);
   border: 0;
-  border-radius: calc(var(--radius-sm) - 4px);
+  border-radius: var(--radius-pill);
   background: none;
-  color: var(--muted);
+  color: var(--sw-ink-muted);
   cursor: pointer;
-  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+  transition: color var(--dur) var(--ease-out), transform 420ms var(--glass-spring);
 }
-.tab:hover { color: var(--text); }
-.tab:active { opacity: 0.8; }
-.tab[aria-selected="true"] { color: var(--surface); font-weight: 600; background: var(--accent); }
-.tab[aria-selected="true"]:hover { color: var(--surface); }
+.tab:hover { color: var(--sw-ink); }
+.tab:active { transform: scale(0.95); transition-duration: 90ms; }
+.tab[aria-selected="true"] { color: var(--sw-ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .knob, .tab { transition: none; }
+  .tab:active { transform: none; }
+}
 
 /* From 1280px the results panel scrolls internally with 16px padding, so the bar sticks to its padding edge. */
 @media (min-width: 1280px) {

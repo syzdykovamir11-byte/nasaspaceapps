@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import styles from "./Tabs.module.css";
 
 export interface TabDef<T extends string> {
@@ -31,6 +31,11 @@ export function Tabs<T extends string>({
   };
   return (
     <div role="tablist" aria-label={label} className={styles.list}>
+      <span
+        className={styles.knob}
+        aria-hidden="true"
+        style={{ "--i": Math.max(0, tabs.findIndex((t) => t.id === active)), "--n": tabs.length } as CSSProperties}
+      />
       {tabs.map((t, i) => {
         const selected = t.id === active;
         return (

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildFixedParts, checkSummary, type SummaryFacts } from "./summary";
+import { buildFixedParts, checkSummary, joinDigitGroups, type SummaryFacts } from "./summary";
+import { daysWord, plural } from "@/lib/i18n/format";
 
 const facts: SummaryFacts = {
+  language: "en",
   place: "Near Kostanay",
   weatherPeriod: "1981–2025",
   farmerPriority: "Improve soil",
@@ -38,5 +40,27 @@ describe("checkSummary", () => {
   });
   it("rejects an empty answer", () => {
     expect(checkSummary("  ", facts)).toContain("empty");
+  });
+});
+
+describe("Russian summaries", () => {
+  it("joins digit groups written with a space, so 1 000 counts as 1000", () => {
+    expect(joinDigitGroups("600-1 000 мм")).toBe("600-1000 мм");
+    expect(joinDigitGroups("41 из 45 лет")).toBe("41 из 45 лет");
+  });
+  it("accepts a Russian line that reuses the facts' numbers and tags", () => {
+    const ru: SummaryFacts = { ...facts, language: "ru", ...buildFixedParts("ru") };
+    expect(checkSummary("- Добавить бобовую: подходит в 41 из 45 лет [NASA POWER]. Горох: 350-500 мм [C1].", ru)).toEqual([]);
+  });
+  it("keeps the source tags the same in both languages", () => {
+    expect(buildFixedParts("ru").sources).toEqual(buildFixedParts("en").sources);
+  });
+});
+
+describe("plural", () => {
+  it("picks Russian forms by the last digits", () => {
+    expect([1, 2, 5, 11, 21, 22, 25].map((n) => daysWord("ru", n))).toEqual(["день", "дня", "дней", "дней", "день", "дня", "дней"]);
+    expect(plural("en", 1, ["year", "years"])).toBe("year");
+    expect(plural("en", 2, ["year", "years"])).toBe("years");
   });
 });

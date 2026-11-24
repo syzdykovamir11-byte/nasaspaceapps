@@ -10,6 +10,8 @@ import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { buildFacts } from "@/lib/ai/summary";
 import { RotationSummary } from "./RotationSummary";
+import { copy, useLang, type Lang } from "@/lib/i18n/lang";
+import { cropName, OPTION_TITLE, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
 import styles from "./RotationSection.module.css";
 
 export const ROTATION_YEARS = 3;
@@ -21,25 +23,266 @@ export interface RotationInput {
   days: FarmerDays;
 }
 
-const PRIORITIES: { id: Priority; label: string }[] = [
-  { id: "soil", label: "Improve soil" },
-  { id: "water", label: "Save water" },
-];
+const PRIORITY_IDS: Priority[] = ["soil", "water"];
 
 const MIN_DAYS = 30;
 const MAX_DAYS = 365;
 
-const TITLE: Record<RotationOption["kind"], string> = {
-  current: "Your current rotation",
-  legume: "Option: add a legume",
-  water: "Option: lower water need",
-  season: "Option: a crop that fits between the frosts more often",
-  family: "Option: break the run of one crop family",
-};
+const yearsN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year", "years"] : ["года", "лет", "лет"]);
+const daysN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["day", "days"] : ["дня", "дней", "дней"]);
+
+const T = copy(
+  {
+    priority: { soil: "Improve soil", water: "Save water" } as Record<Priority, string>,
+    title: OPTION_TITLE.en,
+    source: (tag: string, title: string) => `Source ${tag}: ${title}`,
+    days: "days",
+    compare: "Compare rotations",
+    noYear: "There is no complete year of temperature data for this place, so the season check is not available.",
+    currentRotation: "Your current crop rotation",
+    year: (i: number) => `Year ${i}`,
+    chooseCrop: "Choose a crop",
+    mattersMost: "What matters most to you?",
+    optionalDays: "Optional: days from sowing to harvest",
+    howManyDays: "How many days from sowing to harvest?",
+    filledFao: "Filled in from FAO guide values",
+    changeThem: "Change them to fit your varieties.",
+    chooseLocation: "Choose a location to compare rotations.",
+    chooseEach: "Choose a crop for each year to compare up to three rotations.",
+    result: "Your result",
+    noAlt: "No alternative found for these crops. See the questions at the bottom.",
+    oneAlt: "Only 1 alternative found for these crops.",
+    questions: "Questions",
+    ffQ: "How many days are there between frosts here?",
+    ffTypicalA: "Typically ",
+    ffTypicalB: (med: number) => `${med} ${daysN("en", med)}`,
+    ffTypicalC: (min: number, max: number, period: string) => ` (median), from ${min} to ${max} days (${period}, NASA POWER).`,
+    ff9: (s: string, a: string) => ` In 9 of 10 years the last spring frost was by ${s} and the first autumn frost came on or after ${a}.`,
+    ffHow:
+      "Counted from the last day below 0 °C before 15 July to the first one on or after 15 July, using daily minimum air temperature at 2 m, averaged over the grid cell. This is air frost over a wide area, not ground frost in your field.",
+    ffNoFrost: (n: number, total: number) =>
+      ` In ${n} of ${total} years there was no spring or no autumn frost; the season is then counted from 1 January or to 31 December.`,
+    daysQ: "Where do the days from sowing to harvest come from?",
+    daysA1: "We start from FAO's global guide, which FAO calls a rough approximation and says local values are better",
+    daysA2:
+      "You can change them to what your own varieties need under “Optional: days from sowing to harvest”. The tool then counts how many past years had at least that many frost-free days here.",
+    waterQ: "Why is there no lower-water option?",
+    waterA:
+      "Either no crop in our table has a lower FAO water need than yours without repeating an option already shown, or that option was not among the two chosen for your priority",
+    fewerQ: "Why are there fewer than 3 options?",
+    fewerA: "Our rules need FAO growing periods or water values, and some crops in the list do not have them",
+    cropDataQ: "Where does the crop data come from?",
+    read: "read",
+    changeText: (i: number, to: string, from: string) => `Year ${i}: ${from} → ${to}`,
+    chipFrost: (atMost: boolean, n: number, total: number) => `Enough days between frosts: ${atMost ? "up to " : ""}${n} of ${total} years`,
+    chipFrostUnknown: "Enough days between frosts: not known",
+    chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
+      ({ less: "Needs less water than now", "about the same": "About the same water as now", more: "Needs more water than now", unknown: "Water need: not known" })[w],
+    addsN: "Adds nitrogen to soil",
+    noN: "Adds no nitrogen",
+    tapOption: (period: string) => `Tap an option to see why it is suggested. Years between frosts: NASA POWER, ${period}. Crop days and water: FAO guide values`,
+    notUsed: (min: number, max: number, cur: string) => `Not used: enter whole days from ${min} to ${max}. Still using ${cur}.`,
+    noValue: "no value",
+    faoGuide: (r: string, mine: boolean) => `FAO guide: ${r}${mine ? " · using your value" : ""}`,
+    usingYours: "Using your value (FAO lists no period)",
+    noPeriod: "FAO lists no period; enter yours to include this crop",
+    wholeDays: (min: number, max: number) => `. Whole days, ${min}–⁠${max}.`,
+    needs: (d: number, mine: boolean) => `, needs ${d} days (${mine ? "your value" : "FAO guide"})`,
+    benefitLegume: (names: string) =>
+      `Includes a nitrogen-fixing legume (${names}). The amount fixed varies widely and depends mostly on growing conditions`,
+    benefitWater: (to: string, from: string) => `${to} has a lower FAO water need than ${from} (guide values for irrigated crops)`,
+    benefitRoots: "Mixes shallower and deeper rooting crops",
+    byYear: "Crops by year",
+    changed: " (changed)",
+    why: "Why: ",
+    whyCurrent: "This is what you grow now. The other options are compared with it.",
+    swap: (to: string, from: string, i: number) => `Year ${i}: ${from} → ${to}.`,
+    ruleLegume: " Our rule: where a cereal follows a cereal, put in a legume, a crop that adds nitrogen to the soil.",
+    ruleWater: " Our rule: swap the crop with the highest FAO water need for the crop in our table with the lowest",
+    ruleFamily: " Our rule: where one crop family follows itself, put a crop from another family in that slot",
+    ruleFamilyEnd: " Whether this helps against pests or disease on your farm is for your agronomist to judge; this tool has no pest data.",
+    ruleSeason:
+      " Our rule: swap the crop whose days from sowing to harvest fit between the frosts in the fewest years for the crop that fits in the most years",
+    legumesLeftOut: " (legumes left out, as they have their own option)",
+    factEvery: "Years with enough days between frosts for every crop",
+    factUnknown: "Unknown: no days from sowing to harvest for these crops",
+    factAtMost: (n: number, total: number, period: string, names: string) => `At most ${n} of ${total} years (${period}); unknown for ${names}`,
+    factFits: (n: number, total: number, period: string) => `${n} of ${total} years (${period})`,
+    hardest: (name: string) => `Hardest to fit: ${name}`,
+    longEnoughFor: (name: string) => `Long enough for ${name}`,
+    unknown: "Unknown",
+    nOfYears: (n: number, total: number) => `${n} of ${total} years`,
+    waterNeed: (pair: string | null) => `Water need${pair ? `: ${pair}` : " vs now"}`,
+    vs: (a: string, b: string) => `${a} vs ${b}`,
+    waterUnknown: "Unknown (no FAO value for one of them)",
+    perSeason: "per season",
+    waterHow: (mm: number) =>
+      `FAO guide values for irrigated crops, compared by the middle of each range; under ${mm} mm apart counts as “about the same” (our choice).`,
+    addsNTitle: "Adds nitrogen to soil",
+    yes: (names: string) => `Yes (${names})`,
+    no: "No",
+    caveat:
+      "Days between frosts: from the last spring frost to the first autumn frost (air below 0 °C, NASA POWER, area average). Many crops survive a light frost.",
+    evidence: "Evidence",
+    faoPeriod: (r: string) => `FAO total growing period ${r}`,
+    noFaoPeriod: "no growing period listed by FAO",
+    usingDays: (d: number, mine: boolean, n: number, total: number) =>
+      `Using ${d} days (${mine ? "your value" : "the shortest FAO value"}), the days between frosts were at least that many in ${n} of ${total} years (NASA POWER).`,
+    waterIrrigated: (r: string) => `Water need ${r} per season for an irrigated crop`,
+    rooting: (r: string) => `Rooting depth ${r}`,
+    sask: (name: string, pct: number, r: string) => `${name}: in Saskatchewan, ${pct}% of plant nitrogen comes from the air and ${r} is fixed`,
+    benefits: "Possible benefits",
+    noBenefit: "No benefit can be shown from the data in this tool.",
+    notKnow: "What this tool does not know",
+    nk1: "FAO values are rough global guide values, not local measurements",
+    nk2: "Nitrogen values come from Saskatchewan, Canada, not from Kazakhstan. We use them as a stand-in; this is our choice and needs checking.",
+    nk3: "No data on your soil, pests, diseases, prices, markets, sowing dates or equipment, so income cannot be compared.",
+    nkWater: (names: string) => `No FAO water value for ${names}.`,
+    nkDays: (names: string) => `No days from sowing to harvest for ${names}, so the between-frosts check skips it. You can enter your own value above.`,
+    nk4: "Fitting between the frosts does not mean the crop will succeed: sowing date, soil moisture and heat also matter.",
+    nkFallow: "No source on the effects of fallow has been read for this tool.",
+    nkArea: (cell: string) => `The weather data describes an area of about ${cell}, not your field.`,
+    ask: "Ask your agronomist",
+    ask1: "Crops differ in how much frost they tolerate. This check simply uses 0 °C, which is strict for some crops.",
+    ask2: "How many days from sowing to harvest your varieties need here.",
+    ask3: "Which varieties and sowing dates fit your farm.",
+    ask4: (what: string | null) => `Whether there is a market and a fair price for ${what ?? "these crops"} near you.`,
+    ask5: "FAO water needs are for irrigated crops. Use them only to compare crops with each other.",
+    mm: "mm",
+    m: "m",
+    kgNha: "kg N/ha",
+  },
+  {
+    priority: { soil: "Улучшить почву", water: "Сэкономить воду" } as Record<Priority, string>,
+    title: OPTION_TITLE.ru,
+    source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
+    days: "дней",
+    compare: "Сравнение севооборотов",
+    noYear: "Для этого места нет ни одного полного года температурных данных, поэтому проверка сезона недоступна.",
+    currentRotation: "Ваш текущий севооборот",
+    year: (i: number) => `Год ${i}`,
+    chooseCrop: "Выберите культуру",
+    mattersMost: "Что для вас важнее всего?",
+    optionalDays: "Необязательно: дней от посева до уборки",
+    howManyDays: "Сколько дней от посева до уборки?",
+    filledFao: "Заполнено по справочным значениям FAO",
+    changeThem: "Измените их под свои сорта.",
+    chooseLocation: "Выберите место, чтобы сравнить севообороты.",
+    chooseEach: "Выберите культуру на каждый год, чтобы сравнить до трёх севооборотов.",
+    result: "Ваш результат",
+    noAlt: "Для этих культур альтернатива не найдена. Смотрите вопросы внизу.",
+    oneAlt: "Для этих культур найдена только 1 альтернатива.",
+    questions: "Вопросы",
+    ffQ: "Сколько дней между заморозками здесь?",
+    ffTypicalA: "Обычно ",
+    ffTypicalB: (med: number) => `${med} ${plural("ru", med, ["день", "дня", "дней"])}`,
+    ffTypicalC: (min: number, max: number, period: string) => ` (медиана), от ${min} до ${max} ${daysN("ru", max)} (${period}, NASA POWER).`,
+    ff9: (s: string, a: string) => ` В 9 годах из 10 последний весенний заморозок был не позже ${s}, а первый осенний — ${a} или позже.`,
+    ffHow:
+      "Считается от последнего дня ниже 0 °C до 15 июля до первого такого дня 15 июля или позже, по суточному минимуму температуры воздуха на высоте 2 м, в среднем по ячейке сетки. Это заморозок в воздухе над большой территорией, а не заморозок на почве вашего поля.",
+    ffNoFrost: (n: number, total: number) =>
+      ` В ${n} из ${total} ${yearsN("ru", total)} не было весеннего или осеннего заморозка; тогда сезон считается от 1 января или до 31 декабря.`,
+    daysQ: "Откуда берутся дни от посева до уборки?",
+    daysA1: "Мы берём глобальный справочник FAO; сама FAO называет его грубым приближением и советует использовать местные значения",
+    daysA2:
+      "Вы можете заменить их значениями для своих сортов в разделе «Необязательно: дней от посева до уборки». Затем инструмент считает, во скольких прошлых годах здесь было не меньше стольких безморозных дней.",
+    waterQ: "Почему нет варианта с меньшей потребностью в воде?",
+    waterA:
+      "Либо ни у одной культуры в нашей таблице нет меньшей потребности в воде по FAO без повтора уже показанного варианта, либо этот вариант не попал в два, выбранных под ваш приоритет",
+    fewerQ: "Почему вариантов меньше 3?",
+    fewerA: "Нашим правилам нужны периоды вегетации или потребность в воде по FAO, а для некоторых культур в списке их нет",
+    cropDataQ: "Откуда данные о культурах?",
+    read: "прочитано",
+    changeText: (i: number, to: string, from: string) => `Год ${i}: ${from} → ${to}`,
+    chipFrost: (atMost: boolean, n: number, total: number) => `Хватает дней между заморозками: ${atMost ? "до " : ""}${n} из ${total} ${yearsN("ru", total)}`,
+    chipFrostUnknown: "Хватает дней между заморозками: неизвестно",
+    chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
+      ({ less: "Нужно меньше воды, чем сейчас", "about the same": "Воды примерно столько же", more: "Нужно больше воды, чем сейчас", unknown: "Потребность в воде неизвестна" })[w],
+    addsN: "Даёт почве азот",
+    noN: "Не даёт почве азот",
+    tapOption: (period: string) =>
+      `Нажмите на вариант, чтобы увидеть, почему он предложен. Годы между заморозками: NASA POWER, ${period}. Дни культур и вода: справочные значения FAO`,
+    notUsed: (min: number, max: number, cur: string) => `Не принято: введите целое число дней от ${min} до ${max}. Пока используется ${cur}.`,
+    noValue: "без значения",
+    faoGuide: (r: string, mine: boolean) => `Справочник FAO: ${r}${mine ? " · используется ваше значение" : ""}`,
+    usingYours: "Используется ваше значение (у FAO периода нет)",
+    noPeriod: "У FAO периода нет; введите своё, чтобы учесть эту культуру",
+    wholeDays: (min: number, max: number) => `. Целые дни, ${min}–⁠${max}.`,
+    needs: (d: number, mine: boolean) => `, нужно ${d} ${plural("ru", d, ["день", "дня", "дней"])} (${mine ? "ваше значение" : "справочник FAO"})`,
+    benefitLegume: (names: string) =>
+      `Есть бобовая культура, связывающая азот (${names}). Количество связанного азота сильно различается и зависит в основном от условий выращивания`,
+    benefitWater: (to: string, from: string) =>
+      `У культуры «${to}» потребность в воде по FAO ниже, чем у культуры «${from}» (справочные значения для орошаемых культур)`,
+    benefitRoots: "Сочетает культуры с более мелкими и более глубокими корнями",
+    byYear: "Культуры по годам",
+    changed: " (изменено)",
+    why: "Почему: ",
+    whyCurrent: "Это то, что вы выращиваете сейчас. Остальные варианты сравниваются с ним.",
+    swap: (to: string, from: string, i: number) => `Год ${i}: ${from} → ${to}.`,
+    ruleLegume: " Наше правило: где зерновая идёт после зерновой, поставить бобовую — культуру, которая добавляет азот в почву.",
+    ruleWater: " Наше правило: заменить культуру с наибольшей потребностью в воде по FAO на культуру из нашей таблицы с наименьшей",
+    ruleFamily: " Наше правило: где одно семейство культур идёт само за собой, поставить на это место культуру другого семейства",
+    ruleFamilyEnd: " Помогает ли это против вредителей или болезней в вашем хозяйстве, решать агроному; данных о вредителях в инструменте нет.",
+    ruleSeason:
+      " Наше правило: заменить культуру, у которой дни от посева до уборки укладываются между заморозками в наименьшем числе лет, на культуру, которая укладывается в наибольшем",
+    legumesLeftOut: " (бобовые не рассматривались, у них свой вариант)",
+    factEvery: "Годы, когда всем культурам хватило дней между заморозками",
+    factUnknown: "Неизвестно: для этих культур нет дней от посева до уборки",
+    factAtMost: (n: number, total: number, period: string, names: string) =>
+      `Не более ${n} из ${total} ${yearsN("ru", total)} (${period}); неизвестно для: ${names}`,
+    factFits: (n: number, total: number, period: string) => `${n} из ${total} ${yearsN("ru", total)} (${period})`,
+    hardest: (name: string) => `Труднее всего уложиться: ${name}`,
+    longEnoughFor: (name: string) => `Достаточно длинный для: ${name}`,
+    unknown: "Неизвестно",
+    nOfYears: (n: number, total: number) => `${n} из ${total} ${yearsN("ru", total)}`,
+    waterNeed: (pair: string | null) => `Потребность в воде${pair ? `: ${pair}` : " по сравнению с текущим"}`,
+    vs: (a: string, b: string) => `${a} / ${b}`,
+    waterUnknown: "Неизвестно (у FAO нет значения для одной из культур)",
+    perSeason: "за сезон",
+    waterHow: (mm: number) =>
+      `Справочные значения FAO для орошаемых культур, сравниваются по середине каждого диапазона; разница меньше ${mm} мм считается «примерно столько же» (наш выбор).`,
+    addsNTitle: "Добавляет азот в почву",
+    yes: (names: string) => `Да (${names})`,
+    no: "Нет",
+    caveat:
+      "Дни между заморозками: от последнего весеннего до первого осеннего заморозка (воздух ниже 0 °C, NASA POWER, среднее по территории). Многие культуры переносят лёгкий заморозок.",
+    evidence: "Доказательства",
+    faoPeriod: (r: string) => `Общий период вегетации по FAO ${r}`,
+    noFaoPeriod: "период вегетации у FAO не указан",
+    usingDays: (d: number, mine: boolean, n: number, total: number) =>
+      `При ${d} ${plural("ru", d, ["дне", "днях", "днях"])} (${mine ? "ваше значение" : "наименьшее значение FAO"}) дней между заморозками было не меньше в ${n} из ${total} ${yearsN("ru", total)} (NASA POWER).`,
+    waterIrrigated: (r: string) => `Потребность в воде ${r} за сезон для орошаемой культуры`,
+    rooting: (r: string) => `Глубина корней ${r}`,
+    sask: (name: string, pct: number, r: string) => `${name}: в Саскачеване ${pct}% азота растения поступает из воздуха, связывается ${r}`,
+    benefits: "Возможная польза",
+    noBenefit: "По данным этого инструмента пользу показать нельзя.",
+    notKnow: "Чего этот инструмент не знает",
+    nk1: "Значения FAO — грубые мировые справочные значения, а не местные измерения",
+    nk2: "Значения по азоту взяты из Саскачевана (Канада), а не из Казахстана. Мы используем их как замену; это наш выбор, и его нужно проверить.",
+    nk3: "Нет данных о вашей почве, вредителях, болезнях, ценах, рынках, сроках сева или технике, поэтому доход сравнить нельзя.",
+    nkWater: (names: string) => `Нет значения FAO по воде для: ${names}.`,
+    nkDays: (names: string) =>
+      `Нет дней от посева до уборки для: ${names}, поэтому проверка между заморозками это пропускает. Вы можете ввести своё значение выше.`,
+    nk4: "Если культура укладывается между заморозками, это не значит, что она удастся: важны и срок сева, и влажность почвы, и жара.",
+    nkFallow: "Для этого инструмента не изучен ни один источник о влиянии пара.",
+    nkArea: (cell: string) => `Погодные данные описывают участок около ${cell}, а не ваше поле.`,
+    ask: "Спросите агронома",
+    ask1: "Культуры по-разному переносят заморозки. Эта проверка просто берёт 0 °C, что для некоторых культур слишком строго.",
+    ask2: "Сколько дней от посева до уборки нужно вашим сортам здесь.",
+    ask3: "Какие сорта и сроки сева подходят вашему хозяйству.",
+    ask4: (what: string | null) => `Есть ли рынок и справедливая цена на ${what ? `культуру «${what}»` : "эти культуры"} рядом с вами.`,
+    ask5: "Потребность в воде по FAO дана для орошаемых культур. Используйте её только для сравнения культур между собой.",
+    mm: "мм",
+    m: "м",
+    kgNha: "кг N/га",
+  },
+);
+
 
 function Src({ tag }: { tag: SourceTag }) {
+  const lang = useLang();
   return (
-    <a href={`#src-${tag}`} className={styles.src} aria-label={`Source ${tag}: ${SOURCES[tag].title}`}>
+    <a href={`#src-${tag}`} className={styles.src} aria-label={T[lang].source(tag, SOURCES[tag].title)}>
       [{tag}]
     </a>
   );
@@ -58,6 +301,9 @@ interface Props {
 }
 
 export function RotationSection({ series, input, onChange }: Props) {
+  const lang = useLang();
+  const t = T[lang];
+  const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const { years, priority, days } = input;
   const setYears = (f: (ys: (string | null)[]) => (string | null)[]) => onChange({ ...input, years: f(years) });
   const setPriority = (p: Priority) => onChange({ ...input, priority: p });
@@ -87,31 +333,31 @@ export function RotationSection({ series, input, onChange }: Props) {
     [chosenKey, priority, ffy, days],
   );
   const cell = cellSizeKm(series?.lat ?? 0);
-  const cellText = `${Math.round(cell.northSouth)} × ${Math.round(cell.eastWest)} km`;
+  const cellText = `${Math.round(cell.northSouth)} × ${Math.round(cell.eastWest)} ${lang === "en" ? "km" : "км"}`;
 
   return (
     <section aria-labelledby="rotations" className={styles.section}>
-      <h2 id="rotations">Compare rotations</h2>
+      <h2 id="rotations">{t.compare}</h2>
       {series && ffy.length === 0 && (
         <p className={styles.note}>
-          There is no complete year of temperature data for this place, so the season check is not available.
+          {t.noYear}
         </p>
       )}
 
       <fieldset className={styles.fieldset}>
-        <legend>Your current crop rotation</legend>
+        <legend>{t.currentRotation}</legend>
         <div className={styles.selects}>
           {years.map((v, i) => (
             <label key={i} className={styles.selectLabel}>
-              <span>Year {i + 1}</span>
+              <span>{t.year(i + 1)}</span>
               <select
                 value={v ?? ""}
                 onChange={(e) => setYears((ys) => ys.map((y, j) => (j === i ? e.target.value || null : y)))}
               >
-                <option value="">Choose a crop</option>
+                <option value="">{t.chooseCrop}</option>
                 {CROPS.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {cn(c)}
                   </option>
                 ))}
               </select>
@@ -121,12 +367,12 @@ export function RotationSection({ series, input, onChange }: Props) {
       </fieldset>
 
       <fieldset className={styles.fieldset}>
-        <legend>What matters most to you?</legend>
+        <legend>{t.mattersMost}</legend>
         <div className={styles.radios}>
-          {PRIORITIES.map((p) => (
-            <label key={p.id} className={styles.radio}>
-              <input type="radio" name="priority" value={p.id} checked={priority === p.id} onChange={() => setPriority(p.id)} />
-              {p.label}
+          {PRIORITY_IDS.map((id) => (
+            <label key={id} className={styles.radio}>
+              <input type="radio" name="priority" value={id} checked={priority === id} onChange={() => setPriority(id)} />
+              {t.priority[id]}
             </label>
           ))}
         </div>
@@ -134,92 +380,74 @@ export function RotationSection({ series, input, onChange }: Props) {
 
       {chosenCrops.length > 0 && (
         <details className={styles.details}>
-          <summary>Optional: days from sowing to harvest</summary>
+          <summary>{t.optionalDays}</summary>
           <fieldset className={styles.fieldset}>
-            <legend>How many days from sowing to harvest?</legend>
+            <legend>{t.howManyDays}</legend>
             <p className={styles.hint}>
-              Filled in from FAO guide values <Src tag="C1" />. Change them to fit your varieties.
+              {t.filledFao} <Src tag="C1" />. {t.changeThem}
             </p>
             <div className={styles.selects}>
               {chosenCrops.map((c) => (
-                <DaysInput key={c.id} cropId={c.id} name={c.name} days={days} onCommit={setDays} />
+                <DaysInput key={c.id} cropId={c.id} name={cn(c)} days={days} onCommit={setDays} />
               ))}
             </div>
           </fieldset>
         </details>
       )}
 
-      {!series && <p className={styles.muted}>Choose a location to compare rotations.</p>}
-      {series && !chosenKey && <p className={styles.muted}>Choose a crop for each year to compare up to three rotations.</p>}
+      {!series && <p className={styles.muted}>{t.chooseLocation}</p>}
+      {series && !chosenKey && <p className={styles.muted}>{t.chooseEach}</p>}
       {options && (
         <>
-          <h3 className={styles.stepTitle}>Your result</h3>
+          <h3 className={styles.stepTitle}>{t.result}</h3>
           {options.length === 1 && (
-            <p className={styles.note}>No alternative found for these crops. See the questions at the bottom.</p>
+            <p className={styles.note}>{t.noAlt}</p>
           )}
-          {options.length === 2 && <p className={styles.note}>Only 1 alternative found for these crops.</p>}
-          {series && <RotationSummary facts={buildFacts(options, period, series.label, priority)} />}
+          {options.length === 2 && <p className={styles.note}>{t.oneAlt}</p>}
+          {series && <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang)} />}
           <OptionList options={options} period={period} cellText={cellText} />
         </>
       )}
 
       <div className={styles.faq}>
-        <h3 className={styles.stepTitle}>Questions</h3>
+        <h3 className={styles.stepTitle}>{t.questions}</h3>
         {lengths.length > 0 && (
           <details className={styles.details}>
-            <summary>How long is the frost-free season here?</summary>
+            <summary>{t.ffQ}</summary>
             <p>
-              Typically <strong>{Math.round(median(lengths))} days</strong> (median), from {Math.min(...lengths)} to{" "}
-              {Math.max(...lengths)} days ({period}, NASA POWER).
-              {dates &&
-                ` In 9 of 10 years the last spring frost was by ${formatDoy(dates.spring9of10)} and the first autumn frost came on or after ${formatDoy(dates.autumn9of10)}.`}
+              {t.ffTypicalA}
+              <strong>{t.ffTypicalB(Math.round(median(lengths)))}</strong>
+              {t.ffTypicalC(Math.min(...lengths), Math.max(...lengths), period)}
+              {dates && t.ff9(formatDoy(dates.spring9of10, lang), formatDoy(dates.autumn9of10, lang))}
             </p>
             <p className={styles.muted}>
-              Counted from the last day below 0&nbsp;°C before 15 July to the first one on or after 15 July, using daily
-              minimum air temperature at 2&nbsp;m, averaged over the grid cell. This is air frost over a wide area, not
-              ground frost in your field.
-              {noFrostYears > 0 &&
-                ` In ${noFrostYears} of ${ffy.length} years there was no spring or no autumn frost; the season is then counted from 1 January or to 31 December.`}
+              {t.ffHow}
+              {noFrostYears > 0 && t.ffNoFrost(noFrostYears, ffy.length)}
             </p>
           </details>
         )}
         <details className={styles.details}>
-          <summary>Where do the days from sowing to harvest come from?</summary>
+          <summary>{t.daysQ}</summary>
           <p className={styles.muted}>
-            We start from FAO&apos;s global guide, which FAO calls a rough approximation and says local values are better{" "}
-            <Src tag="C1" />. You can change them to what your own varieties need under &quot;Optional: days from sowing to
-            harvest&quot;. The tool then counts how many past years had at least that many frost-free days here.
+            {t.daysA1} <Src tag="C1" />. {t.daysA2}
           </p>
         </details>
         {options && !options.some((o) => o.kind === "water") && (
           <details className={styles.details}>
-            <summary>Why is there no lower-water option?</summary>
+            <summary>{t.waterQ}</summary>
             <p className={styles.muted}>
-              Either no crop in our table has a lower FAO water need than yours without repeating an option already shown,
-              or that option was not among the two chosen for your priority <Src tag="C1" />.
+              {t.waterA} <Src tag="C1" />.
             </p>
           </details>
         )}
         {options && options.length < 3 && (
           <details className={styles.details}>
-            <summary>Why are there fewer than 3 options?</summary>
+            <summary>{t.fewerQ}</summary>
             <p className={styles.muted}>
-              Our rules need FAO growing periods or water values, and some crops in the list do not have them{" "}
-              <Src tag="C1" />.
+              {t.fewerA} <Src tag="C1" />.
             </p>
           </details>
         )}
-        <details className={styles.details}>
-          <summary>Where does the crop data come from?</summary>
-          <ul className={styles.sources}>
-            {(Object.keys(SOURCES) as SourceTag[]).map((t) => (
-              <li key={t} id={`src-${t}`}>
-                [{t}] <a href={SOURCES[t].url} target="_blank" rel="noreferrer">{SOURCES[t].title}</a>, read{" "}
-                <span className={styles.nowrap}>{SOURCES[t].read}</span>.
-              </li>
-            ))}
-          </ul>
-        </details>
       </div>
     </section>
   );
@@ -227,6 +455,9 @@ export function RotationSection({ series, input, onChange }: Props) {
 
 /** One button per option; the card opens below it with a height animation. All start closed. */
 function OptionList({ options, period, cellText }: { options: RotationOption[]; period: string; cellText: string }) {
+  const lang = useLang();
+  const t = T[lang];
+  const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (k: string) =>
     setOpen((s) => {
@@ -237,24 +468,23 @@ function OptionList({ options, period, cellText }: { options: RotationOption[]; 
     });
   const changeText = (o: RotationOption) =>
     o.change
-      ? `Year ${o.change.index + 1}: ${o.change.to.crop.name} instead of ${o.change.from.crop.name}`
-      : o.evaluation.crops.map((c) => c.name).join(" → ");
+      ? t.changeText(o.change.index + 1, cn(o.change.to.crop), cn(o.change.from.crop))
+      : o.evaluation.crops.map(cn).join(" → ");
   // The quick-comparison values, shown on every button so options compare without opening them.
   const chips = (o: RotationOption): string[] => {
     const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
     const worst = known.length ? known.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a)) : null;
     const unknown = o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow");
     return [
-      worst ? `Frost-free: ${unknown ? "at most " : ""}${worst.fitsYears} of ${worst.totalYears} years` : "Frost-free: unknown",
-      ...(o.kind === "current" ? [] : [`Water: ${o.water}`]),
-      o.evaluation.legumes.length ? "Adds nitrogen" : "No nitrogen",
+      worst ? t.chipFrost(unknown, worst.fitsYears!, worst.totalYears) : t.chipFrostUnknown,
+      ...(o.kind === "current" ? [] : [t.chipWater(o.water)]),
+      o.evaluation.legumes.length ? t.addsN : t.noN,
     ];
   };
   return (
     <div className={styles.optionList}>
       <p className={styles.glanceCaption}>
-        Tap an option to see the details. Frost-free years: NASA POWER, {period}. Crop days and water: FAO guide values{" "}
-        <Src tag="C1" />.
+        {t.tapOption(period)} <Src tag="C1" />.
       </p>
       {options.map((o) => {
         const isOpen = open.has(o.kind);
@@ -269,7 +499,7 @@ function OptionList({ options, period, cellText }: { options: RotationOption[]; 
               onClick={() => toggle(o.kind)}
             >
               <span className={styles.optionText}>
-                <span className={styles.optionTitle}>{TITLE[o.kind]}</span>
+                <span className={styles.optionTitle}>{t.title[o.kind]}</span>
                 <span className={styles.optionLine}>{changeText(o)}</span>
                 <span className={styles.chips}>
                   {chips(o).map((c) => (
@@ -297,6 +527,8 @@ function OptionList({ options, period, cellText }: { options: RotationOption[]; 
 
 
 function DaysInput({ cropId, name, days, onCommit }: { cropId: string; name: string; days: FarmerDays; onCommit: (id: string, raw: string) => boolean }) {
+  const lang = useLang();
+  const t = T[lang];
   const crop = CROP_BY_ID[cropId]!;
   const current = daysFor(crop, days);
   const [error, setError] = useState(false);
@@ -323,7 +555,7 @@ function DaysInput({ cropId, name, days, onCommit }: { cropId: string; name: str
         step={1}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="days"
+        placeholder={t.days}
         aria-describedby={error ? `${errorId} ${hintId}` : hintId}
         aria-invalid={error || undefined}
         onBlur={commit}
@@ -333,92 +565,92 @@ function DaysInput({ cropId, name, days, onCommit }: { cropId: string; name: str
       />
       {error && (
         <span id={errorId} role="alert" className={styles.error}>
-          Not used: enter whole days from {MIN_DAYS} to {MAX_DAYS}. Still using {current.days ?? "no value"}.
+          {t.notUsed(MIN_DAYS, MAX_DAYS, current.days === null ? t.noValue : String(current.days))}
         </span>
       )}
       <span id={hintId} className={styles.hint}>
         {crop.growingDays
-          ? `FAO guide: ${range(crop.growingDays, "days")}${current.source === "farmer" ? " · using your value" : ""}`
+          ? t.faoGuide(range(crop.growingDays, t.days), current.source === "farmer")
           : current.source === "farmer"
-            ? "Using your value (FAO lists no period)"
-            : "FAO lists no period; enter yours to include this crop"}
-        {`. Whole days, ${MIN_DAYS}–⁠${MAX_DAYS}.`}
+            ? t.usingYours
+            : t.noPeriod}
+        {t.wholeDays(MIN_DAYS, MAX_DAYS)}
       </span>
     </div>
   );
 }
 
-const daysText = (f: CropFit) => (f.days === null ? "" : `, needs ${f.days} days (${f.daysSource === "farmer" ? "your value" : "FAO guide"})`);
+const daysText = (lang: Lang, f: CropFit) => (f.days === null ? "" : T[lang].needs(f.days, f.daysSource === "farmer"));
 
 function OptionCard({ option: o, period, cellText }: { option: RotationOption; period: string; cellText: string }) {
+  const lang = useLang();
+  const t = T[lang];
+  const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const ev = o.evaluation;
   const withPeriod = ev.fits.filter((f) => f.fitsYears !== null);
   const worst = withPeriod.length ? withPeriod.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a)) : null;
   const total = ev.fits[0]?.totalYears ?? 0;
-  const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => f.crop.name))];
+  const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => cn(f.crop)))];
   const legume = ev.legumes.find((c) => c.nFixKgHa);
   const hasFallow = ev.crops.some((c) => c.group === "fallow");
 
   const benefits: React.ReactNode[] = [];
   if (ev.legumes.length) {
     benefits.push(
-      <>Includes a nitrogen-fixing legume ({ev.legumes.map((c) => c.name).join(", ")}). The amount fixed varies widely and depends mostly on growing conditions <Src tag="C3" />.</>,
+      <>{t.benefitLegume(ev.legumes.map(cn).join(", "))} <Src tag="C3" />.</>,
     );
   }
   if (o.kind !== "current" && o.water === "less") {
-    benefits.push(<>{o.change?.to.crop.name} has a lower FAO water need than {o.change?.from.crop.name} (guide values for irrigated crops) <Src tag="C1" />.</>);
+    benefits.push(<>{t.benefitWater(o.change ? cn(o.change.to.crop) : "", o.change ? cn(o.change.from.crop) : "")} <Src tag="C1" />.</>);
   }
-  if (ev.mixesRoots) benefits.push(<>Mixes shallower and deeper rooting crops <Src tag="C2" />.</>);
+  if (ev.mixesRoots) benefits.push(<>{t.benefitRoots} <Src tag="C2" />.</>);
 
   return (
-    <article className={styles.card} aria-label={TITLE[o.kind]}>
-      <ol className={styles.sequence} aria-label="Crops by year">
+    <article className={styles.card} aria-label={t.title[o.kind]}>
+      <ol className={styles.sequence} aria-label={t.byYear}>
         {ev.crops.map((c, i) => {
           const changed = o.change?.index === i;
           return (
             <li key={i} className={changed ? styles.changed : undefined}>
-              <span className={styles.yearNo}>Year {i + 1}</span> {c.name}
-              {changed && <span className={styles.changedTag}> (changed)</span>}
+              <span className={styles.yearNo}>{t.year(i + 1)}</span> {cn(c)}
+              {changed && <span className={styles.changedTag}>{t.changed}</span>}
             </li>
           );
         })}
       </ol>
 
       <p className={styles.why}>
-        <strong>Why: </strong>
-        {o.kind === "current" && "This is what you grow now. The other options are compared with it."}
-        {o.kind === "legume" && o.change &&
-          `${o.change.to.crop.name} instead of ${o.change.from.crop.name} in year ${o.change.index + 1}. Our rule: where a cereal follows a cereal, put in a legume, a crop that adds nitrogen to the soil.`}
-        {o.kind === "water" && o.change &&
-          `${o.change.to.crop.name} instead of ${o.change.from.crop.name} in year ${o.change.index + 1}. Our rule: swap the crop with the highest FAO water need for the crop in our table with the lowest${o.legumesExcluded ? " (legumes left out, as they have their own option)" : ""}.`}
-        {o.kind === "family" && o.change &&
-          `${o.change.to.crop.name} instead of ${o.change.from.crop.name} in year ${o.change.index + 1}. Our rule: where one crop family follows itself, put a crop from another family in that slot${o.legumesExcluded ? " (legumes left out, as they have their own option)" : ""}. Whether this helps against pests or disease on your farm is for your agronomist to judge; this tool has no pest data.`}
-        {o.kind === "season" && o.change &&
-          `${o.change.to.crop.name} instead of ${o.change.from.crop.name} in year ${o.change.index + 1}. Our rule: swap the crop whose days from sowing to harvest fit between the frosts in the fewest years for the crop that fits in the most years${o.legumesExcluded ? " (legumes left out, as they have their own option)" : ""}.`}
+        <strong>{t.why}</strong>
+        {o.kind === "current" && t.whyCurrent}
+        {o.kind !== "current" && o.change && t.swap(cn(o.change.to.crop), cn(o.change.from.crop), o.change.index + 1)}
+        {o.kind === "legume" && o.change && t.ruleLegume}
+        {o.kind === "water" && o.change && `${t.ruleWater}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
+        {o.kind === "family" && o.change && `${t.ruleFamily}${o.legumesExcluded ? t.legumesLeftOut : ""}.${t.ruleFamilyEnd}`}
+        {o.kind === "season" && o.change && `${t.ruleSeason}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
       </p>
 
       <dl className={styles.facts}>
         <div>
-          <dt>Years the frost-free season was long enough for every crop</dt>
+          <dt>{t.factEvery}</dt>
           <dd>
             {!worst
-              ? "Unknown: no days from sowing to harvest for these crops"
+              ? t.factUnknown
               : unknownFit.length
-                ? `At most ${worst.fitsYears} of ${total} years (${period}); unknown for ${unknownFit.join(", ")}`
-                : `${worst.fitsYears} of ${total} years (${period})`}
+                ? t.factAtMost(worst.fitsYears!, total, period, unknownFit.join(", "))
+                : t.factFits(worst.fitsYears!, total, period)}
             {worst && !unknownFit.length && (
-              <span className={styles.ddNote}>Hardest to fit: {worst.crop.name}{daysText(worst)}.</span>
+              <span className={styles.ddNote}>{t.hardest(cn(worst.crop))}{daysText(lang, worst)}.</span>
             )}
           </dd>
         </div>
         {o.change && (
           <div>
-            <dt>Long enough for {o.change.to.crop.name}</dt>
+            <dt>{t.longEnoughFor(cn(o.change.to.crop))}</dt>
             <dd>
-              {o.change.to.fitsYears === null ? "Unknown" : `${o.change.to.fitsYears} of ${total} years${daysText(o.change.to)}`}
+              {o.change.to.fitsYears === null ? t.unknown : `${t.nOfYears(o.change.to.fitsYears, total)}${daysText(lang, o.change.to)}`}
               {o.change.from.fitsYears !== null && (
                 <span className={styles.ddNote}>
-                  {o.change.from.crop.name}: {o.change.from.fitsYears} of {total} years{daysText(o.change.from)}
+                  {cn(o.change.from.crop)}: {t.nOfYears(o.change.from.fitsYears, total)}{daysText(lang, o.change.from)}
                 </span>
               )}
             </dd>
@@ -426,87 +658,79 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
         )}
         {o.kind !== "current" && (
           <div>
-            <dt>Water need{o.change ? `: ${o.change.to.crop.name} vs ${o.change.from.crop.name}` : " vs now"}</dt>
+            <dt>{t.waterNeed(o.change ? t.vs(cn(o.change.to.crop), cn(o.change.from.crop)) : null)}</dt>
             <dd>
-              {o.water === "unknown" ? "Unknown (no FAO value for one of them)" : capitalize(o.water)}
+              {o.water === "unknown" ? t.waterUnknown : capitalize(WATER_WORD[lang][o.water])}
               {o.change?.to.crop.waterMm && o.change.from.crop.waterMm && (
                 <span className={styles.ddNote}>
-                  {range(o.change.to.crop.waterMm, "mm")} vs {range(o.change.from.crop.waterMm, "mm")} per season <Src tag="C1" />.
-                  FAO guide values for irrigated crops, compared by the middle of each range; under {WATER_SAME_MM}&nbsp;mm
-                  apart counts as &quot;about the same&quot; (our choice).
+                  {t.vs(range(o.change.to.crop.waterMm, t.mm), range(o.change.from.crop.waterMm, t.mm))} {t.perSeason} <Src tag="C1" />.{" "}
+                  {t.waterHow(WATER_SAME_MM)}
                 </span>
               )}
             </dd>
           </div>
         )}
         <div>
-          <dt>Adds nitrogen to soil</dt>
-          <dd>{ev.legumes.length ? `Yes (${ev.legumes.map((c) => c.name).join(", ")})` : "No"}</dd>
+          <dt>{t.addsNTitle}</dt>
+          <dd>{ev.legumes.length ? t.yes(ev.legumes.map(cn).join(", ")) : t.no}</dd>
         </div>
       </dl>
 
       <p className={styles.caveat}>
-        Frost-free season: days between the last spring frost and the first autumn frost (air below 0&nbsp;°C, NASA
-        POWER, area average). Many crops survive a light frost.
+        {t.caveat}
       </p>
 
       <details className={styles.details}>
-        <summary>Evidence</summary>
+        <summary>{t.evidence}</summary>
         <ul>
           {ev.fits.filter((f, i) => f.crop.group !== "fallow" && ev.fits.findIndex((g) => g.crop.id === f.crop.id) === i).map((f) => (
             <li key={f.crop.id}>
-              {f.crop.name}:{" "}
-              {f.crop.growingDays ? <>FAO total growing period {range(f.crop.growingDays, "days")} <Src tag="C1" />. </> : <>no growing period listed by FAO <Src tag="C1" />. </>}
-              {f.days !== null && f.fitsYears !== null && (
-                <>
-                  Using {f.days} days ({f.daysSource === "farmer" ? "your value" : "the shortest FAO value"}), the
-                  days between frosts were at least that many in {f.fitsYears} of {f.totalYears} years (NASA POWER).{" "}
-                </>
-              )}
-              {f.crop.waterMm && <>Water need {range(f.crop.waterMm, "mm")} per season for an irrigated crop <Src tag="C1" />.</>}{" "}
-              {f.crop.rootM && <>Rooting depth {range(f.crop.rootM, "m")} <Src tag="C2" />.</>}
+              {cn(f.crop)}:{" "}
+              {f.crop.growingDays ? <>{t.faoPeriod(range(f.crop.growingDays, t.days))} <Src tag="C1" />. </> : <>{t.noFaoPeriod} <Src tag="C1" />. </>}
+              {f.days !== null && f.fitsYears !== null && <>{t.usingDays(f.days, f.daysSource === "farmer", f.fitsYears, f.totalYears)} </>}
+              {f.crop.waterMm && <>{t.waterIrrigated(range(f.crop.waterMm, t.mm))} <Src tag="C1" />.</>}{" "}
+              {f.crop.rootM && <>{t.rooting(range(f.crop.rootM, t.m))} <Src tag="C2" />.</>}
             </li>
           ))}
           {legume && legume.nFixKgHa && (
             <li>
-              {legume.name}: in Saskatchewan, {legume.nFromAirPct}% of plant nitrogen comes from the air and{" "}
-              {range(legume.nFixKgHa, "kg N/ha")} is fixed <Src tag="C3" />.
+              {t.sask(cn(legume), legume.nFromAirPct ?? 0, range(legume.nFixKgHa, t.kgNha))} <Src tag="C3" />.
             </li>
           )}
         </ul>
       </details>
 
       <details className={styles.details}>
-        <summary>Possible benefits</summary>
+        <summary>{t.benefits}</summary>
         {benefits.length ? (
           <ul>{benefits.map((b, i) => <li key={i}>{b}</li>)}</ul>
         ) : (
-          <p>No benefit can be shown from the data in this tool.</p>
+          <p>{t.noBenefit}</p>
         )}
       </details>
 
       <details className={styles.details}>
-        <summary>What this tool does not know</summary>
+        <summary>{t.notKnow}</summary>
         <ul>
-          <li>FAO values are rough global guide values, not local measurements <Src tag="C1" />.</li>
-          <li>Nitrogen values come from Saskatchewan, Canada, not from Kazakhstan. We use them as a stand-in; this is our choice and needs checking.</li>
-          <li>No data on your soil, pests, diseases, prices, markets, sowing dates or equipment, so income cannot be compared.</li>
-          {ev.waterMissing.length > 0 && <li>No FAO water value for {[...new Set(ev.waterMissing.map((c) => c.name))].join(", ")}.</li>}
-          {unknownFit.length > 0 && <li>No days from sowing to harvest for {unknownFit.join(", ")}, so the between-frosts check skips it. You can enter your own value above.</li>}
-          <li>Fitting between the frosts does not mean the crop will succeed: sowing date, soil moisture and heat also matter.</li>
-          {hasFallow && <li>No source on the effects of fallow has been read for this tool.</li>}
-          <li>The weather data describes an area of about {cellText}, not your field.</li>
+          <li>{t.nk1} <Src tag="C1" />.</li>
+          <li>{t.nk2}</li>
+          <li>{t.nk3}</li>
+          {ev.waterMissing.length > 0 && <li>{t.nkWater([...new Set(ev.waterMissing.map(cn))].join(", "))}</li>}
+          {unknownFit.length > 0 && <li>{t.nkDays(unknownFit.join(", "))}</li>}
+          <li>{t.nk4}</li>
+          {hasFallow && <li>{t.nkFallow}</li>}
+          <li>{t.nkArea(cellText)}</li>
         </ul>
       </details>
 
       <details className={styles.details}>
-        <summary>Ask your agronomist</summary>
+        <summary>{t.ask}</summary>
         <ul>
-          <li>Crops differ in how much frost they tolerate. This check simply uses 0&nbsp;°C, which is strict for some crops.</li>
-          <li>How many days from sowing to harvest your varieties need here.</li>
-          <li>Which varieties and sowing dates fit your farm.</li>
-          <li>Whether there is a market and a fair price for {o.change ? o.change.to.crop.name : "these crops"} near you.</li>
-          <li>FAO water needs are for irrigated crops. Use them only to compare crops with each other.</li>
+          <li>{t.ask1}</li>
+          <li>{t.ask2}</li>
+          <li>{t.ask3}</li>
+          <li>{t.ask4(o.change ? cn(o.change.to.crop) : null)}</li>
+          <li>{t.ask5}</li>
         </ul>
       </details>
     </article>

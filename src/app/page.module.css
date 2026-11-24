@@ -16,11 +16,14 @@
 
 .panel {
   container: results / inline-size;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  /* Frosted, see-through panel: the map shows behind it and gives the glass buttons something to refract. */
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: var(--panel-filter);
+  backdrop-filter: var(--panel-filter);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
   padding: var(--space-4);
-  box-shadow: var(--shadow);
+  box-shadow: var(--panel-shadow);
 }
 
 /* Floating panels need room for a useful strip of map between them, so they start at 1280px. */
@@ -117,7 +120,7 @@
 }
 .pointButton[aria-pressed="true"] {
   border-color: var(--accent);
-  background: var(--normal-bg);
+  background: var(--selected-bg);
   font-weight: 600;
 }
 .pointButton:hover { background: var(--bg); }
@@ -154,10 +157,12 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--panel-bg);
+  -webkit-backdrop-filter: var(--panel-filter);
+  backdrop-filter: var(--panel-filter);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--panel-shadow);
 }
 .stepLabel { font-weight: 600; padding-inline: var(--space-1); }
 .stepper select {
@@ -353,9 +358,37 @@
   transition: transform var(--dur) var(--ease-out);
 }
 .more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
-.more summary:hover { background: var(--normal-bg); }
+.more summary:hover { background: var(--selected-bg); }
 .more summary:active { opacity: 0.85; }
 .more[open] > summary { margin-bottom: var(--space-2); }
 
 .healthTitle { margin: 0 0 var(--space-2); font-size: var(--step-1); }
 .more .cards { margin-top: var(--space-2); }
+
+/* "Change location": a soft ring pulses around the place list so the eye finds it. */
+.flash { animation: placesFlash 1200ms var(--ease-out); border-radius: var(--radius-sm); }
+@keyframes placesFlash {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  35% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .flash { animation-duration: 1ms; } }
+
+/* Same sizes in every language: the title never wraps and place labels are cut with an ellipsis instead of
+   widening the panel. */
+.header h1 { white-space: nowrap; }
+.pointButton { min-width: 0; overflow: hidden; }
+.pointButton span,
+.pointButton span:last-child { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel { overflow-x: hidden; }
+
+/* Plain one-line answer at the top of the Season tab. */
+.headline { margin: 0 0 var(--space-3); font-size: var(--step-1); font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+.sourceLine { margin: calc(-1 * var(--space-1)) 0 var(--space-2); font-size: var(--step--1); color: var(--muted); }
+
+/* Empty state: the three steps of the app, the current one highlighted. */
+.stepsBox { padding: var(--space-2) 0; }
+.stepsTitle { margin: 0 0 var(--space-2); font-size: var(--step-1); }
+.stepList { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); color: var(--muted); }
+.stepList li::marker { font-weight: 700; }
+.stepNow { color: var(--text); font-weight: 600; }

@@ -62,3 +62,18 @@ Out of scope: data, rules for rotations, the Gemini summary, the Data tab, anyth
 
 ## Not verified
 - The repository rules ask for `design-loop`, `frontend-reviewer` and `frontend-qa` skills. They are not in this session, so the review step will be my own check against the screenshots.
+
+
+## 2026-11-24: monochrome glass restyle, EN / RU, sharper map (user request)
+- Palette: no green. Neutral greys; ink is black in light and white in dark. Amber and red stay for "watch" and "unusual"; "normal" is grey.
+- Liquid glass: frosted, see-through side panels over the map; clear white glass buttons with a soft glow; white glass toggles; a cool blue theme switch. Explanations and source link lists moved from the left panel and the Season and Crops tabs to the Sources tab; card tags like [A1] open it.
+- Note: AGENTS.md bans "glassmorphism cards". The user asked for this look explicitly, several times, with reference images.
+- Map: mouse wheel, pinch and double-tap zoom. From zoom 10 the Satellite view stacks NASA HLS 30 m tiles (S30 and L30, 17 days around the imagery date, nearest on top) over MODIS. Display only; listed in Data & method.
+- EN / RU: `src/lib/i18n` (language store like the theme, Intl plurals and dates, Russian crop and place names). Every component keeps English and Russian copy side by side, typed so a missing Russian key fails the build. The Gemini summary is asked for in Russian; the fact check now joins "1 000" digit groups, and source tags stay in Latin.
+- Known limit: the page is server-rendered in English, so a Russian visitor sees English for a moment after a reload.
+
+## 2026-11-24: simpler for a non-technical farmer (user approved the first package)
+- Season tab: a plain one-line answer at the top ("Longest dry spell: worse than usual; …"), one openable row per threat (rows and detail cards merged; "Show the numbers" removed), a visible "What you can do this year" block for rows worse than usual, and a source/date line under the heading.
+- Plainer words in EN and RU (titles, soil "on a 0–1 scale", chips "Enough days between frosts", option titles without "Option:", arrows instead of "instead of"). Level words Normal / Watch / Unusual are unchanged (the brief fixes them); a plain phrase sits next to each: "not worse than usual" (one-sided, matches the cut-off), "worse than usual" (worst 25%), "much worse than usual" (worst 10%).
+- Empty Season tab shows the 3 steps of the app.
+- Checked by an independent 3-lens review plus a verifier; 20 confirmed findings fixed (past-season wording, Russian plurals, AI titles in sync with the cards, focus after source links, model-estimate note in the headline).

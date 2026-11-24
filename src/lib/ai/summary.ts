@@ -7,6 +7,7 @@
  */
 import { SOURCES, type SourceTag } from "@/lib/crops/crops";
 import type { Priority, RotationOption } from "@/lib/crops/rotation";
+import { cropName, OPTION_TITLE, WATER_WORD, yearsRu, type Lang } from "@/lib/i18n/format";
 
 export interface OptionFacts {
   title: string;
@@ -22,6 +23,8 @@ export interface OptionFacts {
 }
 
 export interface SummaryFacts {
+  /** Language the summary is written in. The facts' own labels are already in this language. */
+  language: Lang;
   place: string;
   weatherPeriod: string;
   farmerPriority: string;
@@ -30,19 +33,39 @@ export interface SummaryFacts {
   limits: string[];
 }
 
-const TITLE: Record<RotationOption["kind"], string> = {
-  current: "Current rotation",
-  legume: "Add a legume",
-  water: "Lower water need",
-  season: "A crop that fits between the frosts more often",
-  family: "Break the run of one crop family",
-};
+/** Same option titles as on the cards. */
+const TITLE = OPTION_TITLE;
 
+/** Priority values stay English in both languages: the system prompt compares against these exact words. */
 const PRIORITY: Record<Priority, string> = { soil: "Improve soil", water: "Save water" };
 
+const W = {
+  en: {
+    change: (i: number, to: string, from: string) => `Year ${i}: ${from} → ${to}`,
+    fits: (atMost: boolean, n: number, total: number, by: string) => `${atMost ? "at most " : ""}${n} of ${total} years, limited by ${by}`,
+    nOf: (n: number, total: number) => `${n} of ${total} years`,
+    unknown: "unknown",
+    noPeriod: (n: string) => `No FAO growing period for ${n}`,
+    noWater: (n: string) => `No FAO water value for ${n}`,
+    mm: "mm",
+  },
+  ru: {
+    change: (i: number, to: string, from: string) => `Год ${i}: ${from} → ${to}`,
+    fits: (atMost: boolean, n: number, total: number, by: string) => `${atMost ? "не более " : ""}${n} из ${total} ${yearsRu(total)}, ограничивает: ${by}`,
+    nOf: (n: number, total: number) => `${n} из ${total} ${yearsRu(total)}`,
+    unknown: "неизвестно",
+    noPeriod: (n: string) => `Нет периода вегетации FAO для: ${n}`,
+    noWater: (n: string) => `Нет значения FAO по воде для: ${n}`,
+    mm: "мм",
+  },
+};
+
 /** Builds the facts from the same option objects the cards render. */
-export function buildFacts(options: RotationOption[], period: string, place: string, priority: Priority): SummaryFacts {
+export function buildFacts(options: RotationOption[], period: string, place: string, priority: Priority, lang: Lang = "en"): SummaryFacts {
+  const w = W[lang];
+  const cn = (c: { id: string; name: string }) => cropName(lang, c);
   return {
+    language: lang,
     place,
     weatherPeriod: period,
     farmerPriority: PRIORITY[priority],
@@ -50,54 +73,70 @@ export function buildFacts(options: RotationOption[], period: string, place: str
       const ev = o.evaluation;
       const known = ev.fits.filter((f) => f.fitsYears !== null);
       const worst = known.length ? known.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a)) : null;
-      const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => f.crop.name))];
+      const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => cn(f.crop)))];
       // Water ranges only for the swapped pair, so the summary does not repeat crops that stay the same.
       const crops = o.change ? [o.change.to.crop, o.change.from.crop].filter((c) => c.waterMm) : [];
       return {
-        title: TITLE[o.kind],
-        cropsByYear: ev.crops.map((c) => c.name),
-        change: o.change ? `Year ${o.change.index + 1}: ${o.change.to.crop.name} instead of ${o.change.from.crop.name}` : null,
-        yearsEveryCropFitsBetweenFrosts: worst
-          ? `${unknownFit.length ? "at most " : ""}${worst.fitsYears} of ${worst.totalYears} years, limited by ${worst.crop.name}`
-          : "unknown",
+        title: TITLE[lang][o.kind],
+        cropsByYear: ev.crops.map(cn),
+        change: o.change ? w.change(o.change.index + 1, cn(o.change.to.crop), cn(o.change.from.crop)) : null,
+        yearsEveryCropFitsBetweenFrosts: worst ? w.fits(unknownFit.length > 0, worst.fitsYears!, worst.totalYears, cn(worst.crop)) : w.unknown,
         changedCropFit: o.change
           ? [o.change.to, o.change.from]
-              .map((f) => `${f.crop.name} ${f.fitsYears === null ? "unknown" : `${f.fitsYears} of ${f.totalYears} years`}`)
+              .map((f) => `${cn(f.crop)} ${f.fitsYears === null ? w.unknown : w.nOf(f.fitsYears, f.totalYears)}`)
               .join(", ")
           : null,
-        faoWaterNeedVsCurrent: o.kind === "current" ? null : o.water,
-        faoWaterNeedRanges: crops.map((c) => `${c.name} ${c.waterMm![0]}-${c.waterMm![1]} mm`),
+        faoWaterNeedVsCurrent: o.kind === "current" ? null : WATER_WORD[lang][o.water],
+        faoWaterNeedRanges: crops.map((c) => `${cn(c)} ${c.waterMm![0]}-${c.waterMm![1]} ${w.mm}`),
         includesNitrogenFixingLegume: ev.legumes.length > 0,
         unknowns: [
-          ...unknownFit.map((n) => `No FAO growing period for ${n}`),
-          ...[...new Set(ev.waterMissing.map((c) => c.name))].map((n) => `No FAO water value for ${n}`),
+          ...unknownFit.map(w.noPeriod),
+          ...[...new Set(ev.waterMissing.map(cn))].map(w.noWater),
         ],
       };
     }),
-    ...buildFixedParts(),
+    ...buildFixedParts(lang),
   };
 }
 
 /** The only sources the summary may cite, and the stated limits. The server always uses these, not the client's. */
-export function buildFixedParts(): Pick<SummaryFacts, "sources" | "limits"> {
+export function buildFixedParts(lang: Lang = "en"): Pick<SummaryFacts, "sources" | "limits"> {
   return {
+    // Source tags stay the same in both languages; the checker matches them exactly.
     sources: [
       { tag: "NASA POWER", title: "NASA POWER daily minimum air temperature at 2 m (frost years)" },
       ...(["C1", "C3"] as SourceTag[]).map((t) => ({ tag: t, title: SOURCES[t].title })),
     ],
-    limits: [
-      "The weather data covers a wide area, not your one field.",
-      "Water needs are rough world guide values for watered fields, not local numbers.",
-      "No data on soil type, pests, prices or yields.",
-    ],
+    limits:
+      lang === "ru"
+        ? [
+            "Погодные данные описывают большую территорию, а не одно ваше поле.",
+            "Потребность в воде — грубые мировые справочные значения для поливаемых полей, а не местные цифры.",
+            "Нет данных о типе почвы, вредителях, ценах и урожайности.",
+          ]
+        : [
+            "The weather data covers a wide area, not your one field.",
+            "Water needs are rough world guide values for watered fields, not local numbers.",
+            "No data on soil type, pests, prices or yields.",
+          ],
   };
 }
+
+/** Extra system-prompt rules for a Russian answer. The English rules above still apply to content and format. */
+export const RUSSIAN_RULES = `
+
+Russian output:
+- Write the whole answer in plain, simple Russian, as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
+- Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Перед решением:".
+- Say "дни между заморозками" for the days between the last spring frost and the first autumn frost, "добавляет азот в почву" for a nitrogen-fixing legume, "потребность в воде" for FAO water need.
+- Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
+- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.`;
 
 export const SYSTEM_PROMPT = `You explain a crop rotation comparison to a farmer in northern Kazakhstan. The farmer has no technical background and may read English as a second language.
 
 Content rules:
 - Use only the facts in the JSON you are given. Do not add facts, numbers, crops, dates, yields, prices, income, or advice that is not in the JSON.
-- Give the key numbers for each option. Current rotation: how many years the frost-free season was long enough. Alternative: the new crop's and the old crop's years from "changedCropFit", and the water need in mm from "faoWaterNeedRanges". Write each number only once.
+- Give the key numbers for each option. Current rotation: in how many years there were enough days between frosts. Alternative: the new crop's and the old crop's years from "changedCropFit", and the water need in mm from "faoWaterNeedRanges". Write each number only once.
 - Do not repeat the crop list or the change text word for word; say it briefly in your own words.
 - Every number you write must appear in the JSON exactly as written there. Do not calculate, round, add up, or convert numbers. Do not write percentages.
 - Do not say which option is best and do not tell the farmer what to plant. Say what each option changes and what the numbers show.
@@ -105,7 +144,7 @@ Content rules:
 
 Language rules:
 - Very plain English, as for a 12-year-old. Sentences under 15 words. Everyday words.
-- Say "frost-free season" instead of "between the frosts". Say "adds nitrogen to the soil" instead of "nitrogen-fixing legume". Say "water need" instead of "FAO water need".
+- Say "days between frosts" for the time from the last spring frost to the first autumn frost. Say "adds nitrogen to the soil" instead of "nitrogen-fixing legume". Say "water need" instead of "FAO water need".
 - Write numbers as digits, like "41 of 45 years" and "350-500 mm".
 
 Sources:
@@ -122,8 +161,14 @@ export function userPrompt(facts: SummaryFacts): string {
 
 const NUMBER = /\d+(?:[.,]\d+)?/g;
 
+/** Joins digit groups written with a space ("1 000", common in Russian) back into one number before checking. */
+export function joinDigitGroups(text: string): string {
+  return text.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, "$1");
+}
+
 /** Returns a list of problems; empty means the summary passed. */
-export function checkSummary(text: string, facts: SummaryFacts): string[] {
+export function checkSummary(rawText: string, facts: SummaryFacts): string[] {
+  const text = joinDigitGroups(rawText);
   const problems: string[] = [];
   const allowed = new Set((JSON.stringify(facts).match(NUMBER) ?? []).map((n) => n.replace(",", ".")));
   const extra = [...new Set((text.match(NUMBER) ?? []).map((n) => n.replace(",", ".")).filter((n) => !allowed.has(n)))];

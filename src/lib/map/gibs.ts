@@ -43,6 +43,54 @@ export function gibsTileUrl(layer: GibsLayer, date: string): string {
   return `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/${layer.id}/default/${date}/GoogleMapsCompatible_Level${layer.maxNativeZoom}/{z}/{y}/{x}.${layer.format}`;
 }
 
+/**
+ * Sharper true colour for field-scale zoom: NASA HLS (Harmonized Landsat Sentinel-2), 30 m, tiles up to level 12.
+ * One day covers only the satellite passes of that day and may be cloudy, so several days around the imagery
+ * date are stacked (nearest date on top) over the MODIS layer. Read from the GIBS capabilities on 2026-11-24.
+ */
+export const HLS_LAYERS: GibsLayer[] = [
+  {
+    id: "HLS_S30_Nadir_BRDF_Adjusted_Reflectance",
+    title: "HLS Sentinel-2 (S30), 30 m",
+    format: "png",
+    maxNativeZoom: 12,
+    firstDate: "2015-11-28",
+    lastDate: "2026-11-19",
+    sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
+  },
+  {
+    id: "HLS_L30_Nadir_BRDF_Adjusted_Reflectance",
+    title: "HLS Landsat 8/9 (L30), 30 m",
+    format: "png",
+    maxNativeZoom: 12,
+    firstDate: "2013-03-22",
+    lastDate: "2026-11-19",
+    sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
+  },
+];
+/** HLS is drawn from this zoom: below it MODIS (250 m) already shows all the detail the screen can. */
+export const HLS_MIN_ZOOM = 10;
+/** Day offsets from the imagery date, stacked bottom to top: the nearest day ends up on top. */
+const HLS_DAY_OFFSETS = [-8, 8, -5, 5, -3, 3, -1, 1, 0];
+
+function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Tile URLs for the HLS stack, bottom layer first. Dates outside a layer's coverage are skipped. */
+export function hlsStack(date: string): { url: string; date: string; layer: GibsLayer }[] {
+  return HLS_DAY_OFFSETS.flatMap((off) => {
+    const d = addDays(date, off);
+    // L30 first, so for the same day the Sentinel-2 tile (more frequent passes) is drawn on top.
+    return [...HLS_LAYERS]
+      .reverse()
+      .filter((l) => d >= l.firstDate && d <= l.lastDate)
+      .map((layer) => ({ url: gibsTileUrl(layer, d), date: d, layer }));
+  });
+}
+
 /** Mid-season date (15 July, our choice) used to show the field in the growing season. */
 export const MID_SEASON = "07-15";
 

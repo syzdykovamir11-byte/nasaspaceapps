@@ -64,7 +64,7 @@ npm test         # unit tests, including checks against an independent Python co
 - The traffic-light cut-offs, the season window and the alternative-building rules are our choices, not reviewed by an agronomist.
 - POWER was checked against one station (Kustanai; 1981–2005 for precipitation, 1981–2006 for frost). The other demo points and the seasons after 2006 are not checked that way.
 - The season window (1 Apr–30 Sep) and the 15 July split between spring and autumn frost were chosen for northern Kazakhstan. For a field elsewhere the counts still compute, but these choices should be checked first.
-- English only. A Russian and Kazakh interface is planned.
+- English and Russian (EN / RU switch in the header; the choice is remembered in the browser). Kazakh is not done.
 - There is no soil, pest, price or market data, and no yield or income prediction.
 
 ## References

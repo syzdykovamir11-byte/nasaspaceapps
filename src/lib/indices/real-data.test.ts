@@ -93,6 +93,7 @@ describe("frost dates on cached data match the Python cross-check", () => {
     });
   }
   it("formats days of year", () => {
-    expect([formatDoy(130), formatDoy(148), formatDoy(259), formatDoy(0), formatDoy(366)]).toEqual(["10 May", "28 May", "16 Sept", "before 1 Jan", "after 31 Dec"]);
+    expect([formatDoy(130), formatDoy(148), formatDoy(259), formatDoy(0), formatDoy(366)]).toEqual(["10 May", "28 May", "16 Sep", "before 1 Jan", "after 31 Dec"]);
+    expect([formatDoy(130, "ru"), formatDoy(259, "ru"), formatDoy(0, "ru")]).toEqual(["10 мая", "16 сентября", "до 1 января"]);
   });
 });

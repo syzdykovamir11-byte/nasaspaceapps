@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { LangSwitch } from "@/components/LangSwitch";
+import switchStyles from "@/components/ThemeSwitch.module.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWindow } from "@/lib/indices/format";
 import type { Level } from "@/lib/indices/rank";
@@ -9,7 +11,7 @@ import { monthStrip } from "@/lib/indices/months";
 import { summarizeSeason } from "@/lib/indices/threats";
 import { MonthStrip } from "@/components/MonthStrip";
 import { DataMethod } from "@/components/DataMethod";
-import { CROP_BY_ID } from "@/lib/crops/crops";
+import { CROP_BY_ID, SOURCES as CROP_SOURCES, type SourceTag } from "@/lib/crops/crops";
 import { frostFreeByYear } from "@/lib/crops/frost";
 import { frostDates as computeFrostDates } from "@/lib/crops/frostDates";
 import { ACTION_SOURCES, type ActionSourceTag } from "@/lib/indices/actions";
@@ -17,26 +19,148 @@ import { cellSizeKm } from "@/lib/power/grid";
 import { loadCachedSeries, loadDemoPoints } from "@/lib/power/load";
 import { loadLiveSeries } from "@/lib/power/live";
 import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfIntersects, type LatLon } from "@/lib/map/geo";
-import { GIBS_LAYERS, gibsTileUrl, imageryDate, type ViewMode } from "@/lib/map/gibs";
+import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
 import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
-import { THREAT_TITLE, ThreatCard, ThreatRow } from "@/components/ThreatCard";
+import { ActionsNow, LEVEL_WORD, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
+import { copy, currentLang, useLang } from "@/lib/i18n/lang";
+import { placeLabel, placeRegion, plural } from "@/lib/i18n/format";
 import styles from "./page.module.css";
+
+const T = copy(
+  {
+    loadingMap: "Loading map…",
+    mapUnavailable: "Map unavailable",
+    yourField: "Your field",
+    crosses: "The outline crosses itself. Tap the corners in order around the field, or undo the last corners.",
+    tooSmall: "The outline is too small to be a field. Spread the corners further apart.",
+    loadingPower: "Loading NASA POWER data…",
+    status: (year: number, latest: boolean, place: string, parts: string) => `Season ${year}${latest ? " (latest)" : ""} for ${place}. ${parts}`,
+    chooseLocation: "Choose a location",
+    tryAgain: "Try again",
+    noPlaces: "No places available.",
+    trySaved: "Try a saved location, or draw your field.",
+    mapView: "Map view",
+    imageryFallback: "Satellite imagery could not be loaded (it needs the internet), so the map is shown. The demo places work offline.",
+    prevSeason: "Previous season",
+    nextSeason: "Next season",
+    season: "Season",
+    latest: " (latest)",
+    backTo: (y: number) => `Back to ${y}`,
+    steps: [
+      "Choose your place on the left: a nearby town, or draw your own field.",
+      "See how this season's weather compares with every season here since 1981.",
+      "Compare crop rotations for that place.",
+    ],
+    stepsTitle: "Three steps",
+    notEnough: "There are not enough complete seasons in the data for this place to compare.",
+    pastSeason: " · Past season",
+    areaNote: (ns: number, ew: number) =>
+      `This is the average weather over about ${ns} × ${ew} km around the point, not your field alone. Each row compares this season with every season here since 1981.`,
+    sourceLine: (win: string, year: number) => `NASA POWER · ${win} ${year} · area average`,
+    compareCrops: "Compare crop rotations",
+    fieldHealth: "How this season went",
+    monthly: "A usual year, month by month",
+    noTypicalYear: "No complete calendar year in the data for this place, so there is no typical-year table.",
+    adviceSources: "Advice sources",
+    cropSources: "Crop data sources",
+    read: "read",
+    limits: "Weather patterns alone cannot tell you whether crops were damaged.",
+    tabSeason: "Season",
+    tabCrops: "Crops",
+    tabSources: "Sources",
+    placesAndMap: "Places and map settings",
+    lead: "Weather history for crop planning.",
+    footer: "Use these results with local agricultural advice.",
+    imagery: "Imagery",
+    zoomIn: "Zoom in (+ or scroll), then tap the corners",
+    corners: (n: number) => `${n} ${plural("en", n, ["corner", "corners"])}`,
+    finishField: "Finish field",
+    undo: "Undo",
+    cancel: "Cancel",
+    seasonPicker: "Season picker",
+    results: "Results",
+    changeLocation: "Change location",
+    yourSeason: "Your season",
+    chooseFirstCrops: "Choose a place or check your field first.",
+    loadError: (what: "places" | "place") =>
+      `Could not load the saved data for ${what === "places" ? "the list of places" : "this place"}. Check your connection and try again.`,
+  },
+  {
+    loadingMap: "Загрузка карты…",
+    mapUnavailable: "Карта недоступна",
+    yourField: "Ваше поле",
+    crosses: "Контур пересекает сам себя. Отмечайте углы по порядку вокруг поля или отмените последние углы.",
+    tooSmall: "Контур слишком мал для поля. Разнесите углы дальше друг от друга.",
+    loadingPower: "Загрузка данных NASA POWER…",
+    status: (year: number, latest: boolean, place: string, parts: string) => `Сезон ${year}${latest ? " (последний)" : ""}, ${place}. ${parts}`,
+    chooseLocation: "Выберите место",
+    tryAgain: "Попробовать снова",
+    noPlaces: "Нет доступных мест.",
+    trySaved: "Выберите сохранённое место или нарисуйте своё поле.",
+    mapView: "Вид карты",
+    imageryFallback: "Не удалось загрузить спутниковые снимки (нужен интернет), поэтому показана карта. Демо-места работают без интернета.",
+    prevSeason: "Предыдущий сезон",
+    nextSeason: "Следующий сезон",
+    season: "Сезон",
+    latest: " (последний)",
+    backTo: (y: number) => `Вернуться к ${y}`,
+    steps: [
+      "Выберите место слева: ближайший город или своё поле.",
+      "Посмотрите, как погода этого сезона отличается от всех сезонов здесь с 1981 года.",
+      "Сравните севообороты для этого места.",
+    ],
+    stepsTitle: "Три шага",
+    notEnough: "Для этого места в данных недостаточно полных сезонов для сравнения.",
+    pastSeason: " · Прошлый сезон",
+    areaNote: (ns: number, ew: number) =>
+      `Это средняя погода по округе примерно ${ns} × ${ew} км вокруг точки, а не только на вашем поле. Каждая строка сравнивает этот сезон со всеми сезонами здесь с 1981 года.`,
+    sourceLine: (win: string, year: number) => `NASA POWER · ${win} ${year} · среднее по округе`,
+    compareCrops: "Сравнить севообороты",
+    fieldHealth: "Как прошёл этот сезон",
+    monthly: "Обычный год по месяцам",
+    noTypicalYear: "Для этого места в данных нет полного календарного года, поэтому таблицы типичного года нет.",
+    adviceSources: "Источники советов",
+    cropSources: "Источники данных о культурах",
+    read: "прочитано",
+    limits: "По одной только погоде нельзя сказать, пострадали ли посевы.",
+    tabSeason: "Сезон",
+    tabCrops: "Культуры",
+    tabSources: "Источники",
+    placesAndMap: "Места и настройки карты",
+    lead: "История погоды для планирования посевов.",
+    footer: "Используйте эти результаты вместе с советами местных агрономов.",
+    imagery: "Снимки",
+    zoomIn: "Приблизьте карту (+ или колесо мыши), затем отметьте углы",
+    corners: (n: number) => `${n} ${plural("ru", n, ["угол", "угла", "углов"])}`,
+    finishField: "Готово",
+    undo: "Отменить",
+    cancel: "Выйти",
+    seasonPicker: "Выбор сезона",
+    results: "Результаты",
+    changeLocation: "Сменить место",
+    yourSeason: "Ваш сезон",
+    chooseFirstCrops: "Сначала выберите место или проверьте своё поле.",
+    loadError: (what: "places" | "place") =>
+      `Не удалось загрузить сохранённые данные ${what === "places" ? "списка мест" : "этого места"}. Проверьте подключение и попробуйте снова.`,
+  },
+);
 
 // Leaflet touches `window`, so the map renders on the client only.
 const PointMap = dynamic(() => import("@/components/PointMap"), {
   ssr: false,
-  loading: () => <div className={styles.mapPlaceholder}>Loading map…</div>,
+  loading: () => <div className={styles.mapPlaceholder}>…</div>,
 });
 
 type Load<T> = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: T };
 
-const LEVEL_WORD: Record<Level, string> = { unusual: "Unusual", watch: "Watch", normal: "Normal" };
 
 export default function Home() {
+  const lang = useLang();
+  const t = T[lang];
   const [points, setPoints] = useState<Load<DemoPoint[]>>({ state: "loading" });
   const [pointsAttempt, setPointsAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -57,6 +181,8 @@ export default function Home() {
   // Result of the last finished load, tagged with the place and attempt it belongs to.
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PowerSeries> } | null>(null);
   const seasonRef = useRef<HTMLElement>(null);
+  // Briefly highlights the place list after "Change location".
+  const [flashPlaces, setFlashPlaces] = useState(false);
   const [tab, setTab] = useState<"season" | "rotations" | "data">("season");
   // Kept here so the farmer's rotation survives switching places.
   const [rotation, setRotation] = useState<RotationInput>({ years: Array(ROTATION_YEARS).fill(null), priority: "soil", days: {} });
@@ -103,7 +229,7 @@ export default function Home() {
         }
       })
       .catch((e: unknown) => {
-        if (!ac.signal.aborted) setPoints({ state: "error", message: errorText(e, "the list of places") });
+        if (!ac.signal.aborted) setPoints({ state: "error", message: errorText(e, "places", currentLang()) });
       });
     return () => {
       ac.abort();
@@ -126,7 +252,7 @@ export default function Home() {
     load
       .then((data) => setLoaded({ key: loadKey, result: { state: "ready", data } }))
       .catch((e: unknown) => {
-        if (!ac.signal.aborted) setLoaded({ key: loadKey, result: { state: "error", message: errorText(e, "this place") } });
+        if (!ac.signal.aborted) setLoaded({ key: loadKey, result: { state: "error", message: errorText(e, "place", currentLang()) } });
       });
     return () => ac.abort();
     // `field` is read only for its centre, which is part of loadKey; depending on the whole object would
@@ -146,7 +272,7 @@ export default function Home() {
   const latestYear = summary?.years[summary.years.length - 1];
   const selectedPoint =
     selected === "field"
-      ? { id: "field", label: "Your field", region: "", lat: field?.center[0] ?? 0, lon: field?.center[1] ?? 0 }
+      ? { id: "field", label: t.yourField, region: "", lat: field?.center[0] ?? 0, lon: field?.center[1] ?? 0 }
       : points.state === "ready"
         ? points.data.find((p) => p.id === selected)
         : undefined;
@@ -156,7 +282,9 @@ export default function Home() {
   const imagery = viewMode === "map" ? null : (() => {
     const layer = GIBS_LAYERS[viewMode];
     const d = imageryDate(layer, imageryYear);
-    return { layer, ...d, url: gibsTileUrl(layer, d.date) };
+    // Satellite view: sharper 30 m HLS tiles stacked on top when zoomed in to field scale.
+    const detail = viewMode === "satellite" ? hlsStack(d.date).map((h) => h.url) : [];
+    return { layer, ...d, url: gibsTileUrl(layer, d.date), detail };
   })();
 
   /** A new or changed field is only checked when the farmer presses "Check this field". */
@@ -184,12 +312,12 @@ export default function Home() {
   function finishDrawing() {
     if (draft.length < 3) return;
     if (selfIntersects(draft)) {
-      setDrawError("The outline crosses itself. Tap the corners in order around the field, or undo the last corners.");
+      setDrawError(t.crosses);
       return;
     }
     const m2 = polygonAreaM2(draft);
     if (m2 < MIN_FIELD_M2) {
-      setDrawError("The outline is too small to be a field. Spread the corners further apart.");
+      setDrawError(t.tooSmall);
       return;
     }
     setDrawError(null);
@@ -204,7 +332,7 @@ export default function Home() {
 
   function scrollToResults(moveFocus: boolean) {
     if (window.innerWidth >= 1280) return; // floating layout: results are always on screen
-    const target = document.querySelector<HTMLElement>('section[aria-label="Season picker"]') ?? seasonRef.current;
+    const target = document.getElementById("season-picker") ?? seasonRef.current;
     if (!target || target.getBoundingClientRect().top < window.innerHeight * 0.6) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -220,11 +348,43 @@ export default function Home() {
     });
   }
 
+  // Source tags on the cards link to "#src-…"; the advice sources now live on the Sources tab, so open it first.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.('a[href^="#src-"]');
+      if (!a) return;
+      e.preventDefault();
+      const id = a.getAttribute("href")!.slice(1);
+      setTab("data");
+      // Open the closed list that holds this source line.
+      const list = document.getElementById(id)?.closest("details");
+      if (list) list.open = true;
+      // Move keyboard and screen-reader focus to the source line, since the link that had it is now hidden.
+      requestAnimationFrame(() => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.tabIndex = -1;
+        target.scrollIntoView({ block: "center" });
+        target.focus({ preventScroll: true });
+      });
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
+
+  /** Clears the chosen place, brings the place list into view and briefly highlights it, so a new one can be picked. */
   function changeLocation() {
+    setSelected(null);
+    setSeasonYear(null);
+    setTab("season");
     const heading = document.getElementById("where");
-    heading?.closest("aside")?.scrollTo({ top: 0 });
-    if (window.innerWidth < 1280) heading?.scrollIntoView({ block: "start" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    heading?.closest("aside")?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    if (window.innerWidth < 1280) heading?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
     heading?.focus({ preventScroll: true });
+    // Restart the highlight even when the button is pressed twice in a row.
+    setFlashPlaces(false);
+    requestAnimationFrame(() => setFlashPlaces(true));
   }
 
   function choose(id: string) {
@@ -238,18 +398,25 @@ export default function Home() {
   }
 
   let status = "";
-  if (series?.state === "loading") status = "Loading NASA POWER data…";
+  if (series?.state === "loading") status = t.loadingPower;
   if (series?.state === "ready" && summary && readyData) {
-    status = `Season ${summary.year}${summary.year === summary.years[summary.years.length - 1] ? " (latest)" : ""} for ${readyData.label}: ${summary.threats
-      .map((t) => `${THREAT_TITLE[t.id]} ${LEVEL_WORD[t.ranking.level]}`)
-      .join(", ")}.`;
+    status = t.status(
+      summary.year,
+      summary.year === summary.years[summary.years.length - 1],
+      placeLabel(lang, readyData.id, readyData.label),
+      seasonHeadline(lang, summary.threats),
+    );
   }
 
   const cell = readyData ? cellSizeKm(readyData.lat) : null;
 
   const placesBlock = (
-    <section aria-labelledby="where" className={styles.block}>
-      <h2 id="where" tabIndex={-1}>Choose a location</h2>
+    <section
+      aria-labelledby="where"
+      className={`${styles.block} ${flashPlaces ? styles.flash : ""}`}
+      onAnimationEnd={() => setFlashPlaces(false)}
+    >
+      <h2 id="where" tabIndex={-1}>{t.chooseLocation}</h2>
       {points.state === "loading" && (
         <ul className={styles.pointList} aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
@@ -263,20 +430,20 @@ export default function Home() {
         <div role="alert" className={styles.error}>
           <p>{points.message}</p>
           <button type="button" className={styles.retry} onClick={() => setPointsAttempt((n) => n + 1)}>
-            Try again
+            {t.tryAgain}
           </button>
         </div>
       )}
-      {points.state === "ready" && points.data.length === 0 && <p>No places available.</p>}
+      {points.state === "ready" && points.data.length === 0 && <p>{t.noPlaces}</p>}
       {points.state === "ready" && points.data.length > 0 && (
         <>
-          <p className={styles.muted}>Try a saved location, or draw your field.</p>
+          <p className={styles.muted}>{t.trySaved}</p>
           <ul className={styles.pointList}>
             {points.data.map((p) => (
               <li key={p.id}>
                 <button type="button" className={styles.pointButton} aria-pressed={selected === p.id} onClick={() => choose(p.id)}>
-                  <span>{p.label}</span>
-                  <span className={styles.muted}>{p.region}</span>
+                  <span>{placeLabel(lang, p.id, p.label)}</span>
+                  <span className={styles.muted}>{placeRegion(lang, p.id, p.region)}</span>
                 </button>
               </li>
             ))}
@@ -306,7 +473,7 @@ export default function Home() {
 
   const viewBlock = (
     <section aria-labelledby="view" className={styles.block}>
-      <h2 id="view">Map view</h2>
+      <h2 id="view">{t.mapView}</h2>
       <ViewSwitch
         mode={viewMode}
         onChange={(m) => {
@@ -318,7 +485,7 @@ export default function Home() {
       />
       {imageryFallbackNote && viewMode === "map" && (
         <p className={styles.muted} role="status">
-          Satellite imagery could not be loaded (it needs the internet), so the map is shown. The demo places work offline.
+          {t.imageryFallback}
         </p>
       )}
       {imagery && (
@@ -341,7 +508,7 @@ export default function Home() {
       <button
         type="button"
         className={styles.stepButton}
-        aria-label="Previous season"
+        aria-label={t.prevSeason}
         aria-disabled={summary.year === summary.years[0] || undefined}
         onClick={() => {
           const i = summary.years.indexOf(summary.year);
@@ -351,7 +518,7 @@ export default function Home() {
         <span className={`${styles.chevron} ${styles.chevronLeft}`} aria-hidden="true" />
       </button>
       <label htmlFor="season-year" className={styles.stepLabel}>
-        Season
+        {t.season}
       </label>
       <select
         id="season-year"
@@ -364,14 +531,14 @@ export default function Home() {
         {[...summary.years].reverse().map((y) => (
           <option key={y} value={y}>
             {y}
-            {y === latestYear ? " (latest)" : ""}
+            {y === latestYear ? t.latest : ""}
           </option>
         ))}
       </select>
       <button
         type="button"
         className={styles.stepButton}
-        aria-label="Next season"
+        aria-label={t.nextSeason}
         aria-disabled={summary.year === latestYear || undefined}
         onClick={() => {
           const i = summary.years.indexOf(summary.year);
@@ -393,7 +560,7 @@ export default function Home() {
             requestAnimationFrame(() => document.getElementById("season-year")?.focus());
           }}
         >
-          Back to {latestYear}
+          {t.backTo(latestYear)}
         </button>
       )}
     </div>
@@ -401,47 +568,52 @@ export default function Home() {
 
   const seasonPanel = (
     <>
-      {!series && <p className={styles.muted}>Choose a demo location or check your field to see the season results.</p>}
-      {series?.state === "loading" && <p>Loading NASA POWER data…</p>}
+      {!series && (
+        <div className={styles.stepsBox}>
+          <h2 className={styles.stepsTitle}>{t.stepsTitle}</h2>
+          <ol className={styles.stepList}>
+            {t.steps.map((step, i) => (
+              <li key={i} className={i === 0 ? styles.stepNow : undefined}>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {series?.state === "loading" && <p>{t.loadingPower}</p>}
       {series?.state === "error" && (
         <div role="alert" className={styles.error}>
           <p>
-            {selectedPoint ? `${selectedPoint.label}: ` : ""}
+            {selectedPoint ? `${placeLabel(lang, selectedPoint.id, selectedPoint.label)}: ` : ""}
             {series.message}
           </p>
           <button type="button" className={styles.retry} onClick={() => setSeriesAttempt((n) => n + 1)}>
-            Try again
+            {t.tryAgain}
           </button>
         </div>
       )}
-      {series?.state === "ready" && !summary && <p>There are not enough complete seasons in the data for this place to compare.</p>}
+      {series?.state === "ready" && !summary && <p>{t.notEnough}</p>}
       {series?.state === "ready" && summary && cell && (
         <>
           <p className={styles.seasonLine}>
-            <strong>{series.data.label}</strong><br />
-            {formatWindow(summary.window)} {summary.year}
-            {summary.year !== latestYear && " · Past season"}
+            <strong>{placeLabel(lang, series.data.id, series.data.label)}</strong><br />
+            {formatWindow(summary.window, lang)} {summary.year}
+            {summary.year !== latestYear && t.pastSeason}
           </p>
+          <p className={styles.headline}>{seasonHeadline(lang, summary.threats)}</p>
           <p className={styles.areaNote}>
-            Weather for a {Math.round(cell.northSouth)} × {Math.round(cell.eastWest)} km area.
-            Check conditions in your field. Status compares local seasons since 1981.
+            {t.areaNote(Math.round(cell.northSouth), Math.round(cell.eastWest))}
           </p>
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
-            Compare crop rotations
+            {t.compareCrops}
           </button>
-          <h3 className={styles.healthTitle}>Field health</h3>
+          <h3 className={styles.healthTitle}>{t.fieldHealth}</h3>
+          <p className={styles.sourceLine}>{t.sourceLine(formatWindow(summary.window, lang), summary.year)}</p>
           <ul className={threatStyles.rows}>
-            {summary.threats.map((t) => (
-              <ThreatRow key={t.id} threat={t} />
-            ))}
-          </ul>
-          <details className={styles.more}>
-            <summary>Show the numbers</summary>
-          <div className={styles.cards}>
-            {summary.threats.map((t) => (
-              <ThreatCard
-                key={t.id}
-                threat={t}
+            {summary.threats.map((th) => (
+              <ThreatItem
+                key={th.id}
+                threat={th}
                 summary={summary}
                 series={series.data}
                 onPickYear={(y) => setSeasonYear(y === latestYear ? null : y)}
@@ -449,56 +621,45 @@ export default function Home() {
                 frostPeriod={frostPeriod}
               />
             ))}
-          </div>
-          </details>
+          </ul>
+          <ActionsNow threats={summary.threats} year={summary.year} latest={summary.year === latestYear} />
           <details className={styles.more}>
-            <summary>Monthly weather history</summary>
+            <summary>{t.monthly}</summary>
             {strip ? (
               <MonthStrip strip={strip} window={summary.window} />
             ) : (
-              <p className={styles.muted}>No complete calendar year in the data for this place, so there is no typical-year table.</p>
+              <p className={styles.muted}>{t.noTypicalYear}</p>
             )}
           </details>
-          <details className={styles.more}>
-            <summary>Advice sources</summary>
-            <ul className={styles.sources}>
-              {(Object.keys(ACTION_SOURCES) as ActionSourceTag[]).map((t) => (
-                <li key={t} id={`src-${t}`}>
-                  [{t}]{" "}
-                  <a href={ACTION_SOURCES[t].url} target="_blank" rel="noreferrer">
-                    {ACTION_SOURCES[t].title}
-                  </a>
-                  , read <span className={styles.nowrap}>{ACTION_SOURCES[t].read}</span>.
-                </li>
-              ))}
-            </ul>
-          </details>
-          <p className={styles.limits}>Weather patterns alone cannot tell you whether crops were damaged.</p>
+          <p className={styles.limits}>{t.limits}</p>
         </>
       )}
     </>
   );
 
   const TABS = [
-    { id: "season" as const, label: "Season" },
-    { id: "rotations" as const, label: "Crops" },
-    { id: "data" as const, label: "Sources" },
+    { id: "season" as const, label: t.tabSeason },
+    { id: "rotations" as const, label: t.tabCrops },
+    { id: "data" as const, label: t.tabSources },
   ];
 
   return (
     <div className={styles.app}>
-      <aside className={`${styles.panel} ${styles.left}`} aria-label="Places and map settings">
+      <aside className={`${styles.panel} ${styles.left}`} aria-label={t.placesAndMap}>
         <header className={styles.header}>
           <div className={styles.headerRow}>
             <h1>Field Tracker</h1>
-            <ThemeSwitch />
+            <div className={switchStyles.headerSwitches}>
+              <LangSwitch />
+              <ThemeSwitch />
+            </div>
           </div>
-          <p className={styles.lead}>Weather history for crop planning.</p>
+          <p className={styles.lead}>{t.lead}</p>
         </header>
         {placesBlock}
         {viewBlock}
         <footer className={styles.footer}>
-          <p>Use these results with local agricultural advice.</p>
+          <p>{t.footer}</p>
         </footer>
       </aside>
 
@@ -511,7 +672,8 @@ export default function Home() {
             onSelect={choose}
             mode={viewMode}
             tileUrl={imagery?.url ?? null}
-            tileAttribution='Imagery: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>'
+            detailUrls={imagery?.detail ?? []}
+            tileAttribution={`${t.imagery}: <a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noreferrer">NASA GIBS</a>`}
             onImageryLoad={() => {
               // Imagery works: from now on a failed tile shows the note instead of switching views.
               if (autoImagery) setAutoImagery(false);
@@ -541,14 +703,14 @@ export default function Home() {
           // Drawing controls on the map itself, so the corners and the buttons are in view together on phones.
           <div className={styles.drawBar}>
             <p aria-hidden="true">
-              {mapZoom < MIN_DRAW_ZOOM ? "Zoom in (+), then tap the corners" : `${draft.length} corner${draft.length === 1 ? "" : "s"}`}
+              {mapZoom < MIN_DRAW_ZOOM ? t.zoomIn : T[lang].corners(draft.length)}
               {drawError ? ` · ${drawError}` : ""}
             </p>
             <button type="button" className={styles.drawPrimary} onClick={finishDrawing} aria-disabled={draft.length < 3 || undefined}>
-              Finish field
+              {t.finishField}
             </button>
             <button type="button" className={styles.drawSecondary} onClick={() => setDraft((d) => d.slice(0, -1))} aria-disabled={draft.length === 0 || undefined}>
-              Undo
+              {t.undo}
             </button>
             <button
               type="button"
@@ -558,43 +720,71 @@ export default function Home() {
                 setDrawing(false);
               }}
             >
-              Cancel
+              {t.cancel}
             </button>
           </div>
         )}
         {!(points.state === "ready" && points.data.length > 0) && (
-          <div className={styles.mapPlaceholder}>{points.state === "error" ? "Map unavailable" : "Loading map…"}</div>
+          <div className={styles.mapPlaceholder}>{points.state === "error" ? t.mapUnavailable : t.loadingMap}</div>
         )}
       </div>
 
 
       {/* Floating over the map from 1280px; a block in the flow below that. */}
       {stepper && (
-        <section className={styles.top} aria-label="Season picker">
+        <section id="season-picker" className={styles.top} aria-label={t.seasonPicker}>
           {stepper}
         </section>
       )}
 
-      <main ref={seasonRef} className={`${styles.panel} ${styles.right}`} aria-label="Results">
+      <main ref={seasonRef} className={`${styles.panel} ${styles.right}`} aria-label={t.results}>
         <p className="sr-only" role="status">
           {status}
         </p>
         {selectedPoint && (
-          <button type="button" className={styles.changeLocation} onClick={changeLocation}>Change location</button>
+          <button type="button" className={styles.changeLocation} onClick={changeLocation}>{t.changeLocation}</button>
         )}
-        <Tabs tabs={TABS} active={tab} onChange={setTab} idPrefix="results" label="Results" />
+        <Tabs tabs={TABS} active={tab} onChange={setTab} idPrefix="results" label={t.results} />
         <div role="tabpanel" tabIndex={0} id="results-panel-season" aria-labelledby="results-tab-season" hidden={tab !== "season"}>
-          <h2 className="sr-only">Your season</h2>
+          <h2 className="sr-only">{t.yourSeason}</h2>
           {seasonPanel}
         </div>
         <div role="tabpanel" tabIndex={0} id="results-panel-rotations" aria-labelledby="results-tab-rotations" hidden={tab !== "rotations"}>
           {series && series.state !== "error" ? (
             <RotationSection series={readyData} input={rotation} onChange={setRotation} />
           ) : (
-            <p className={styles.muted}>Choose a place or check your field first.</p>
+            <p className={styles.muted}>{t.chooseFirstCrops}</p>
           )}
         </div>
         <div role="tabpanel" tabIndex={0} id="results-panel-data" aria-labelledby="results-tab-data" hidden={tab !== "data"}>
+          <details className={styles.more}>
+            <summary>{t.adviceSources}</summary>
+            <ul className={styles.sources}>
+              {(Object.keys(ACTION_SOURCES) as ActionSourceTag[]).map((tag) => (
+                <li key={tag} id={`src-${tag}`}>
+                  [{tag}]{" "}
+                  <a href={ACTION_SOURCES[tag].url} target="_blank" rel="noreferrer">
+                    {ACTION_SOURCES[tag].title}
+                  </a>
+                  , {t.read} <span className={styles.nowrap}>{ACTION_SOURCES[tag].read}</span>.
+                </li>
+              ))}
+            </ul>
+          </details>
+          <details className={styles.more}>
+            <summary>{t.cropSources}</summary>
+            <ul className={styles.sources}>
+              {(Object.keys(CROP_SOURCES) as SourceTag[]).map((tag) => (
+                <li key={tag} id={`src-${tag}`}>
+                  [{tag}]{" "}
+                  <a href={CROP_SOURCES[tag].url} target="_blank" rel="noreferrer">
+                    {CROP_SOURCES[tag].title}
+                  </a>
+                  , {t.read} <span className={styles.nowrap}>{CROP_SOURCES[tag].read}</span>.
+                </li>
+              ))}
+            </ul>
+          </details>
           <DataMethod series={readyData} />
         </div>
       </main>
@@ -602,15 +792,18 @@ export default function Home() {
       {series?.state === "loading" && (
         <div className={styles.toast} aria-hidden="true">
           <span className={styles.spinner} />
-          Loading NASA POWER data…
+          {t.loadingPower}
         </div>
       )}
     </div>
   );
 }
 
-function errorText(e: unknown, what: string): string {
-  if (e instanceof Error && e.message.startsWith("Could not") ) return e.message;
-  if (e instanceof Error && e.message.startsWith("The ")) return e.message;
-  return `Could not load the saved data for ${what}. Check your connection and try again.`;
+/**
+ * Message for a failed load. English keeps the specific message from the loader when it is one of ours
+ * ("Could not …", "The …"); Russian always gets the plain translated sentence.
+ */
+function errorText(e: unknown, what: "places" | "place", lang: "en" | "ru"): string {
+  if (lang === "en" && e instanceof Error && (e.message.startsWith("Could not") || e.message.startsWith("The "))) return e.message;
+  return T[lang].loadError(what);
 }

@@ -1,4 +1,4 @@
-import { buildFixedParts, checkSummary, isSummaryFacts, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
+import { buildFixedParts, checkSummary, isSummaryFacts, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
 
 /**
  * POST /api/summary: plain-language summary of the rotation facts, written by Gemini.
@@ -23,13 +23,15 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!isSummaryFacts(parsed)) return json({ error: "Bad request." }, 400);
   // Sources and limits are fixed on the server, so a client cannot widen the allowed source list.
-  const facts: SummaryFacts = { ...parsed, ...buildFixedParts() };
+  const language = parsed.language === "ru" ? "ru" : "en";
+  const facts: SummaryFacts = { ...parsed, language, ...buildFixedParts(language) };
+  const system = language === "ru" ? SYSTEM_PROMPT + RUSSIAN_RULES : SYSTEM_PROMPT;
 
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   // Up to 2 attempts: if the first answer fails the fact check, ask again once, naming what failed.
   let feedback = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await generate(key, model, userPrompt(facts) + feedback);
+    const r = await generate(key, model, system, userPrompt(facts) + feedback);
     if ("error" in r) return json({ error: r.error }, 502);
     const problems = checkSummary(r.text, facts);
     if (!problems.length) return json({ text: r.text, model, created: new Date().toISOString().slice(0, 10) }, 200);
@@ -39,14 +41,14 @@ export async function POST(req: Request): Promise<Response> {
   return json({ error: "The AI summary did not pass our fact check, so it is not shown. The cards below have the facts." }, 422);
 }
 
-async function generate(key: string, model: string, prompt: string): Promise<{ text: string } | { error: string }> {
+async function generate(key: string, model: string, system: string, prompt: string): Promise<{ text: string } | { error: string }> {
   let res: Response;
   try {
     res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
       }),

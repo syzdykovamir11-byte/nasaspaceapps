@@ -1,23 +1,9 @@
-.card {
-  background: var(--card);
-  border: 0;
-  border-left: 6px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: var(--space-4) var(--space-4);
-}
-
-.normal { border-left-color: var(--normal); }
-.watch { border-left-color: var(--watch); }
-.unusual { border-left-color: var(--unusual); }
-
-.head { display: flex; align-items: center; gap: var(--space-2); }
 
 .icon { flex: none; }
 .normal .icon, .normal .word { color: var(--normal); }
 .watch .icon, .watch .word { color: var(--watch); }
 .unusual .icon, .unusual .word { color: var(--unusual); }
 
-.title { margin: 0; font-size: var(--step-1); flex: 1; }
 
 .word {
   font-weight: 700;
@@ -29,10 +15,6 @@
 .watch .word { background: var(--watch-bg); }
 .unusual .word { background: var(--unusual-bg); }
 
-.metric { margin: var(--space-4) 0 var(--space-2); display: flex; align-items: baseline; gap: var(--space-2); }
-.metric strong { font-size: var(--metric-size); font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.metric span { font-size: var(--step-0); color: var(--muted); }
-.sentence { margin: 0 0 var(--space-2); font-size: var(--step-0); }
 .provenance { margin: 0; font-size: var(--step--1); color: var(--muted); }
 .compare { margin: 0; color: var(--muted); font-size: var(--step-0); }
 
@@ -41,7 +23,6 @@
 .details p { margin: var(--space-2) 0 0; color: var(--muted); }
 .details ul { margin: var(--space-2) 0 0; padding-left: var(--space-5); color: var(--muted); }
 .details li { margin-bottom: var(--space-2); }
-.askTitle { font-weight: 600; color: var(--text) !important; }
 .src { font-size: var(--step--1); white-space: nowrap; }
 
 .history { margin: var(--space-3) 0 0; }
@@ -64,19 +45,25 @@
 .details summary:hover { text-decoration-thickness: 2px; }
 .details summary:active { opacity: 0.8; }
 
-/* ---------- Compact "Field health" rows ---------- */
+/* ---------- One row per threat (opens for details) ---------- */
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.row { background: var(--card); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); }
-.rowHead { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.rowTitle { margin: 0; font-size: var(--step-0); font-weight: 650; }
-.segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); width: 76px; flex: none; }
-.segOn, .segOff { height: 8px; border-radius: 3px; }
-.segOff { background: var(--border); }
-.normal .segOn { background: var(--normal); }
-.watch .segOn { background: var(--watch); }
-.unusual .segOn { background: var(--unusual); }
-.rowText { margin: var(--space-1) 0 0; font-size: var(--step--1); color: var(--muted); max-width: none; }
-.rowWord { font-weight: 650; }
-.normal .rowWord { color: var(--normal); }
-.watch .rowWord { color: var(--watch); }
-.unusual .rowWord { color: var(--unusual); }
+.item { margin: 0; }
+/* The summary is the global glass row; its content is a two-line block with the chevron on the right. */
+/* Beats the global glass summary rule (html details:not(.glass-off) > summary) on specificity. */
+:global(html) details.itemDetails:not(:global(.glass-off)) > summary { align-items: center; padding: var(--space-3) var(--space-4); }
+.rowMain { display: grid; gap: var(--space-1); flex: 1; min-width: 0; }
+.rowHead { display: flex; align-items: center; gap: var(--space-2); }
+.rowTitle { font-size: var(--step-0); font-weight: 650; flex: 1; min-width: 0; }
+.rowText { font-size: var(--step--1); color: var(--muted); font-weight: 400; line-height: 1.45; }
+.rowPhrase { font-weight: 650; }
+.rowValue { color: var(--text); font-weight: 650; }
+.normal .rowPhrase { color: var(--normal); }
+.watch .rowPhrase { color: var(--watch); }
+.unusual .rowPhrase { color: var(--unusual); }
+.itemBody { padding: 0 var(--space-2) var(--space-3); }
+.bodyTitle { margin: var(--space-4) 0 var(--space-1); font-size: var(--step-0); }
+.bodyList { margin: var(--space-1) 0 0; padding-left: var(--space-5); color: var(--muted); }
+.bodyList li { margin-bottom: var(--space-2); }
+.actionsNow { margin-top: var(--space-4); }
+.actionsTitle { margin: 0 0 var(--space-1); font-size: var(--step-1); }
+.actionsNow .bodyList { color: var(--text); }

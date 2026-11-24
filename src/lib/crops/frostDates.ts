@@ -1,4 +1,5 @@
 import type { FrostFreeYear } from "./frost";
+import { dayMonth, type Lang } from "@/lib/i18n/format";
 
 export interface FrostDates {
   years: number;
@@ -35,11 +36,9 @@ export function frostDates(ffy: FrostFreeYear[]): FrostDates | null {
   };
 }
 
-/** "18 May" for a day of year, in a non-leap reference year. */
-export function formatDoy(doy: number): string {
-  if (doy <= 0) return "before 1 Jan";
-  if (doy > 365) return "after 31 Dec";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(Date.UTC(2001, 0, doy)),
-  );
+/** "18 May" (or "18 мая") for a day of year, in a non-leap reference year. */
+export function formatDoy(doy: number, lang: Lang = "en"): string {
+  if (doy <= 0) return lang === "en" ? "before 1 Jan" : "до 1 января";
+  if (doy > 365) return lang === "en" ? "after 31 Dec" : "после 31 декабря";
+  return dayMonth(lang, new Date(Date.UTC(2001, 0, doy)));
 }
