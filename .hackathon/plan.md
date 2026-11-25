@@ -77,3 +77,8 @@ Out of scope: data, rules for rotations, the Gemini summary, the Data tab, anyth
 - Plainer words in EN and RU (titles, soil "on a 0–1 scale", chips "Enough days between frosts", option titles without "Option:", arrows instead of "instead of"). Level words Normal / Watch / Unusual are unchanged (the brief fixes them); a plain phrase sits next to each: "not worse than usual" (one-sided, matches the cut-off), "worse than usual" (worst 25%), "much worse than usual" (worst 10%).
 - Empty Season tab shows the 3 steps of the app.
 - Checked by an independent 3-lens review plus a verifier; 20 confirmed findings fixed (past-season wording, Russian plurals, AI titles in sync with the cards, focus after source links, model-estimate note in the headline).
+
+## 2026-11-25: Vercel deploys
+- Vercel (Hobby) blocks git-triggered deploys when the commit author is not the account owner. Commits signed "Field Tracker team" were BLOCKED, so production stayed on an old build.
+- Fix: this repo's git author is the owner's GitHub noreply address (set in the repo's local git config, not globally). Two blocked builds were redeployed by hand through Vercel before that.
+- The AI summary route retries Gemini on 429/5xx (production saw 503 "overloaded").
