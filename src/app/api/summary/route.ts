@@ -6,6 +6,9 @@ import { buildFixedParts, checkSummary, isSummaryFacts, RUSSIAN_RULES, SYSTEM_PR
  */
 
 // Tested 15 Nov 2026: answers in about 2 s. gemini-2.5-flash is closed to new keys; larger flash models took 17-60 s.
+/** Room for Gemini retries (Vercel Hobby allows up to 60 s per function). */
+export const maxDuration = 60;
+
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MAX_BODY = 20_000;
 
@@ -41,24 +44,36 @@ export async function POST(req: Request): Promise<Response> {
   return json({ error: "The AI summary did not pass our fact check, so it is not shown. The cards below have the facts." }, 422);
 }
 
+/** Gemini answers these when it is busy for a moment (seen in production: 503 "overloaded"); they are worth a retry. */
+const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+/** Waits before the 2nd and 3rd try, in ms. Kept short so the whole request stays well under the function limit. */
+const BACKOFF_MS = [1_000, 2_500];
+
 async function generate(key: string, model: string, system: string, prompt: string): Promise<{ text: string } | { error: string }> {
-  let res: Response;
-  try {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch {
-    return { error: "Could not reach Gemini in time. Try again." };
-  }
-  if (!res.ok) {
+  let res: Response | null = null;
+  for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, BACKOFF_MS[attempt - 1]));
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 1024 },
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+    } catch {
+      res = null;
+      continue; // network error or timeout: try again
+    }
+    if (res.ok || !TRANSIENT.has(res.status)) break;
     // Log status only; never log the key or the full response.
+    console.error(`Gemini HTTP ${res.status} for model ${model} (try ${attempt + 1})`);
+  }
+  if (!res) return { error: "Could not reach Gemini in time. Try again." };
+  if (!res.ok) {
     console.error(`Gemini HTTP ${res.status} for model ${model}`);
     return { error: `Gemini returned an error (HTTP ${res.status}).` };
   }
