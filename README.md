@@ -40,7 +40,7 @@ npm run dev      # prepares data/ into public/data/, then starts http://localhos
 npm test         # unit tests, including checks against an independent Python computation
 ```
 
-`npm run build` builds a Next.js app with one server route, `/api/summary`, for the optional AI summary. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, default `gemini-3.5-flash-lite`) in `.env.local` locally or in the Vercel project's environment variables; see `.env.example`. Without the key everything else works and the summary box shows an error.
+`npm run build` builds a Next.js app with one server route, `/api/summary`, for the optional AI summary. Set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`, tried first; otherwise `gemini-3.5-flash-lite`, then `gemini-flash-lite-latest` and `gemini-3.1-flash-lite` when a model is busy) in `.env.local` locally or in the Vercel project's environment variables; see `.env.example`. Without the key everything else works and the summary box shows an error.
 
 ## What the challenge asks for, and what is built
 
