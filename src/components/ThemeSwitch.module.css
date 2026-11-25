@@ -28,6 +28,8 @@
   height: var(--knob);
   border-radius: var(--radius-pill);
   background: var(--sw-knob);
+  -webkit-backdrop-filter: blur(8px) saturate(2) brightness(1.08);
+  backdrop-filter: blur(8px) saturate(2) brightness(1.08);
   box-shadow: var(--sw-knob-shadow);
   transition: transform 460ms var(--glass-spring), width 200ms var(--ease-out);
 }
@@ -73,23 +75,5 @@
 .langOption:active { transform: scale(0.92); }
 .headerSwitches { display: inline-flex; gap: var(--space-2); align-items: center; flex: none; }
 
-/* Theme switch only: cool blue frosted glass with soft gradients (the language switch stays white). */
-.cool {
-  --sw-track: linear-gradient(180deg, rgb(228 240 255 / 0.6), rgb(196 218 246 / 0.38));
-  --sw-track-shadow: inset 0 1px 3px rgb(40 80 140 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 2px rgb(40 80 140 / 0.08);
-  --sw-knob: radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(160deg, #eef6ff 0%, #a9cff6 55%, #74a9e6 100%);
-  --sw-knob-shadow: inset 0 1px 1px rgb(255 255 255 / 0.95), inset 0 -2px 5px rgb(30 80 150 / 0.2),
-    0 0 0 1px rgb(255 255 255 / 0.7), 0 4px 14px rgb(70 130 210 / 0.35), 0 1px 3px rgb(30 60 110 / 0.15);
-  --sw-ink: #1b3350;
-  --sw-ink-muted: #6f8aa8;
-}
-:global(:root[data-theme="dark"]) .cool {
-  --sw-track: linear-gradient(180deg, rgb(32 48 74 / 0.7), rgb(18 28 46 / 0.6));
-  --sw-track-shadow: inset 0 1px 4px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(150 190 255 / 0.14);
-  --sw-knob: radial-gradient(120% 90% at 30% 15%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0) 50%),
-    linear-gradient(160deg, #8fb8ee 0%, #4f83c6 55%, #2f5f9e 100%);
-  --sw-knob-shadow: inset 0 1px 1px rgb(255 255 255 / 0.6), 0 0 0 1px rgb(160 200 255 / 0.35), 0 4px 18px rgb(70 130 220 / 0.45);
-  --sw-ink: #eaf3ff;
-  --sw-ink-muted: #7d97b8;
-}
+/* Theme switch: same pink-to-blue glass as every other button (no separate colour). */
+.cool {}

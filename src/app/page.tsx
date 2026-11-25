@@ -28,6 +28,7 @@ import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
 import { copy, currentLang, useLang } from "@/lib/i18n/lang";
 import { placeLabel, placeRegion, plural } from "@/lib/i18n/format";
+import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
 import styles from "./page.module.css";
 
 const T = copy(
@@ -181,6 +182,14 @@ export default function Home() {
   // Result of the last finished load, tagged with the place and attempt it belongs to.
   const [loaded, setLoaded] = useState<{ key: string; result: Load<PowerSeries> } | null>(null);
   const seasonRef = useRef<HTMLElement>(null);
+  const placesRef = useRef<HTMLElement>(null);
+  // Smooth wheel, touchpad and keyboard scrolling: inside the two floating panels, and for the whole page on narrow
+  // screens (see src/lib/smoothScroll.ts). The map keeps its own wheel zoom.
+  useEffect(() => {
+    const offs = [placesRef.current, seasonRef.current].filter((el): el is HTMLElement => !!el).map(smoothWheel);
+    offs.push(smoothPage());
+    return () => offs.forEach((off) => off());
+  }, []);
   // Briefly highlights the place list after "Change location".
   const [flashPlaces, setFlashPlaces] = useState(false);
   const [tab, setTab] = useState<"season" | "rotations" | "data">("season");
@@ -364,7 +373,7 @@ export default function Home() {
         const target = document.getElementById(id);
         if (!target) return;
         target.tabIndex = -1;
-        target.scrollIntoView({ block: "center" });
+        target.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
         target.focus({ preventScroll: true });
       });
     };
@@ -645,7 +654,7 @@ export default function Home() {
 
   return (
     <div className={styles.app}>
-      <aside className={`${styles.panel} ${styles.left}`} aria-label={t.placesAndMap}>
+      <aside ref={placesRef} className={`${styles.panel} ${styles.left}`} aria-label={t.placesAndMap}>
         <header className={styles.header}>
           <div className={styles.headerRow}>
             <h1>Field Tracker</h1>

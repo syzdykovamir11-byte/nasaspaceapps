@@ -49,8 +49,8 @@
     max-height: calc(100dvh - 2 * var(--space-4));
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Opaque: text and control borders keep their contrast over any imagery, in both themes. */
-    background: var(--surface);
+    /* Clear frosted glass over the map (white in light, dark in dark); the strong blur keeps text readable. */
+    background: var(--panel-bg);
   }
   .left { left: var(--space-4); width: 360px; }
   .right { right: var(--space-4); width: 460px; }

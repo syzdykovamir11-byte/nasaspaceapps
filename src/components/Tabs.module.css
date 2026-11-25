@@ -24,6 +24,8 @@
   width: calc((100% - 2 * var(--pad) - (var(--n) - 1) * var(--gap)) / var(--n));
   border-radius: var(--radius-pill);
   background: var(--sw-knob);
+  -webkit-backdrop-filter: blur(8px) saturate(2) brightness(1.08);
+  backdrop-filter: blur(8px) saturate(2) brightness(1.08);
   box-shadow: var(--sw-knob-shadow);
   transform: translateX(calc(var(--i) * (100% + var(--gap))));
   transition: transform 480ms var(--glass-spring);
