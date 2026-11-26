@@ -17,7 +17,7 @@ import { frostDates as computeFrostDates } from "@/lib/crops/frostDates";
 import { ACTION_SOURCES, type ActionSourceTag } from "@/lib/indices/actions";
 import { cellSizeKm } from "@/lib/power/grid";
 import { loadCachedSeries, loadDemoPoints } from "@/lib/power/load";
-import { loadLiveSeries } from "@/lib/power/live";
+import { loadLiveSeries, topUpSeries } from "@/lib/power/live";
 import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfIntersects, type LatLon } from "@/lib/map/geo";
 import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
@@ -259,7 +259,14 @@ export default function Home() {
           )
         : loadCachedSeries(selected, ac.signal);
     load
-      .then((data) => setLoaded({ key: loadKey, result: { state: "ready", data } }))
+      .then((data) => {
+        setLoaded({ key: loadKey, result: { state: "ready", data } });
+        // Demo places: show the saved copy at once, then add the days NASA POWER has published since (offline: no change).
+        if (selected === "field") return;
+        return topUpSeries(data, ac.signal).then((fresh) => {
+          if (!ac.signal.aborted && fresh !== data) setLoaded({ key: loadKey, result: { state: "ready", data: fresh } });
+        });
+      })
       .catch((e: unknown) => {
         if (!ac.signal.aborted) setLoaded({ key: loadKey, result: { state: "error", message: errorText(e, "place", currentLang()) } });
       });

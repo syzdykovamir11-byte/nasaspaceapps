@@ -1,14 +1,18 @@
 import { parsePowerResponse } from "./parse";
 import type { PowerSeries } from "./types";
 
-/** Same period as the cached demo places, so results are comparable. */
+/** Same start as the cached demo places, so results are comparable. */
 const START = "19810101";
-const END = "20261031";
 
-export function powerRequestUrl(lat: number, lon: number): string {
+/** Today as YYYYMMDD (UTC). POWER returns fill values for the last 2-3 days it has not published; parse.ts cuts them. */
+export function todayKey(now = new Date()): string {
+  return now.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+export function powerRequestUrl(lat: number, lon: number, start = START, end = todayKey()): string {
   return (
     `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M,T2M_MAX,T2M_MIN,PRECTOTCORR,GWETROOT` +
-    `&community=AG&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start=${START}&end=${END}&format=JSON`
+    `&community=AG&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start=${start}&end=${end}&format=JSON`
   );
 }
 
@@ -56,4 +60,45 @@ export function loadLiveSeries(lat: number, lon: number, label: string, signal?:
     signal.addEventListener("abort", onAbort, { once: true });
     shared.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
   });
+}
+
+const DAY_MS = 86_400_000;
+const nextDay = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+
+/**
+ * Keeps a saved series current: asks NASA POWER only for the days after the saved file's last day, up to today,
+ * and appends them. Returns the saved series unchanged when there is nothing new, or when the request fails
+ * (offline demo), so the app always has data to show.
+ */
+export async function topUpSeries(saved: PowerSeries, signal?: AbortSignal): Promise<PowerSeries> {
+  const from = nextDay(saved.end);
+  const today = todayKey();
+  if (from.replace(/-/g, "") > today) return saved;
+  const url = powerRequestUrl(saved.lat, saved.lon, from.replace(/-/g, ""), today);
+  let fresh: PowerSeries;
+  try {
+    const res = await fetch(url, { signal });
+    if (!res.ok) return saved;
+    fresh = parsePowerResponse(await res.json(), { id: saved.id, label: saved.label, region: saved.region, downloaded: localDate(), requestUrl: url });
+  } catch {
+    return saved; // offline, aborted, or no new days published yet
+  }
+  if (fresh.start !== from) return saved; // never join with a gap
+  const pad = (n: number) => Array<number | null>(n).fill(null);
+  return {
+    ...saved,
+    end: fresh.end,
+    tmax: [...saved.tmax, ...fresh.tmax],
+    tmin: [...saved.tmin, ...fresh.tmin],
+    prcp: [...saved.prcp, ...fresh.prcp],
+    ...(saved.soil ? { soil: [...saved.soil, ...(fresh.soil ?? pad(fresh.tmax.length))] } : {}),
+    liveUpdate: {
+      snapshotEnd: saved.end,
+      start: fresh.start,
+      end: fresh.end,
+      downloaded: fresh.source.downloaded,
+      requestUrl: url,
+      sources: fresh.source.sources,
+    },
+  };
 }

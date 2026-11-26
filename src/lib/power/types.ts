@@ -31,6 +31,11 @@ export interface PowerSeries {
    */
   soil?: (number | null)[];
   soilSource?: { downloaded: string; requestUrl: string };
+  /**
+   * Days added after the saved snapshot by a live NASA POWER request (see topUpSeries in live.ts).
+   * `snapshotEnd` is the last day of the saved file; `start`..`end` (= series end) came live.
+   */
+  liveUpdate?: { snapshotEnd: string; start: string; end: string; downloaded: string; requestUrl: string; sources: string[] };
 }
 
 export interface DemoPoint {

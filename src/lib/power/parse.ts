@@ -51,6 +51,13 @@ export function parsePowerResponse(
     const s = series("GWETROOT");
     if (s.every((v) => v === null || (v >= 0 && v <= 1))) soil = s;
   }
+  // The newest 2-3 days are not published yet and come back as fill values: cut them off the end.
+  const tmax = series("T2M_MAX");
+  const tmin = series("T2M_MIN");
+  const prcp = series("PRECTOTCORR");
+  let n = keys.length;
+  while (n > 0 && tmax[n - 1] === null && tmin[n - 1] === null && prcp[n - 1] === null) n--;
+  if (n === 0) throw new Error("NASA POWER has no data for these days yet.");
   const [lon, lat, elevation] = r.geometry?.coordinates ?? [];
   if (typeof lat !== "number" || typeof lon !== "number") throw new Error("NASA POWER response has no coordinates.");
   return {
@@ -61,7 +68,7 @@ export function parsePowerResponse(
     lon,
     elevationM: typeof elevation === "number" ? elevation : null,
     start,
-    end: toIso(keys[keys.length - 1]!),
+    end: toIso(keys[n - 1]!),
     source: {
       title: header.title ?? "",
       apiVersion: header.api?.version ?? "",
@@ -71,9 +78,9 @@ export function parsePowerResponse(
       requestUrl: meta.requestUrl,
     },
     units: { tmax: "°C", tmin: "°C", prcp: "mm/day" },
-    tmax: series("T2M_MAX"),
-    tmin: series("T2M_MIN"),
-    prcp: series("PRECTOTCORR"),
-    ...(soil ? { soil, soilSource: { downloaded: meta.downloaded, requestUrl: meta.requestUrl } } : {}),
+    tmax: tmax.slice(0, n),
+    tmin: tmin.slice(0, n),
+    prcp: prcp.slice(0, n),
+    ...(soil ? { soil: soil.slice(0, n), soilSource: { downloaded: meta.downloaded, requestUrl: meta.requestUrl } } : {}),
   };
 }

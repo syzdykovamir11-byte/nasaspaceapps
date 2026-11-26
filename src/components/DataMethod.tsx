@@ -25,9 +25,10 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             <a href={GRID_SOURCE_URL} target="_blank" rel="noreferrer">
               POWER methodology
             </a>
-            ), about 56 × 40–44&nbsp;km at these latitudes. Daily, 1 January 1981 to 31 October 2026. Seasons from 1981 to
-            2026 come from MERRA-2; October 2026 comes from GEOS-IT and is outside the growing season (checked through the
-            API response headers at the Astana point).
+            ), about 56 × 40–44&nbsp;km at these latitudes. Daily, from 1 January 1981 to the latest day NASA POWER has published (usually 2–3 days ago). A
+            saved copy up to 31 October 2026 opens at once and works offline; the days after it are fetched live each
+            visit. Seasons from 1981 to 2026 come from MERRA-2; the newest weeks come from GEOS-IT, which POWER may revise
+            later (checked through the API response headers at the Astana point).
             {series && (
               <>
                 {" "}
@@ -36,7 +37,18 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
                 <a href={series.source.requestUrl} target="_blank" rel="noreferrer">
                   Request URL
                 </a>
-                .
+                . Data through {series.end}.
+                {series.liveUpdate && (
+                  <>
+                    {" "}
+                    Saved copy through {series.liveUpdate.snapshotEnd}; {series.liveUpdate.start} to {series.liveUpdate.end} fetched live on{" "}
+                    {series.liveUpdate.downloaded} (sources {series.liveUpdate.sources.join(", ")},{" "}
+                    <a href={series.liveUpdate.requestUrl} target="_blank" rel="noreferrer">
+                      request URL
+                    </a>
+                    ).
+                  </>
+                )}
               </>
             )}
           </dd>
@@ -182,9 +194,11 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             <a href={GRID_SOURCE_URL} target="_blank" rel="noreferrer">
               методика POWER
             </a>
-            ), около 56 × 40–44&nbsp;км на этих широтах. Ежедневно, с 1 января 1981 по 31 октября 2026 года. Сезоны с 1981 по
-            2026 год взяты из MERRA-2; октябрь 2026 года — из GEOS-IT и находится вне вегетационного сезона (проверено по
-            заголовкам ответа API в точке Астаны).
+            ), около 56 × 40–44&nbsp;км на этих широтах. Ежедневно, с 1 января 1981 года до последнего дня, который
+            опубликовала NASA POWER (обычно 2–3 дня назад). Сохранённая копия по 31 октября 2026 года открывается сразу и
+            работает без интернета; дни после неё подгружаются при каждом посещении. Сезоны с 1981 по 2026 год взяты из
+            MERRA-2; последние недели — из GEOS-IT, и POWER может их позже уточнить (проверено по заголовкам ответа API в
+            точке Астаны).
             {series && (
               <>
                 {" "}
@@ -193,7 +207,18 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
                 <a href={series.source.requestUrl} target="_blank" rel="noreferrer">
                   URL запроса
                 </a>
-                .
+                . Данные по {series.end}.
+                {series.liveUpdate && (
+                  <>
+                    {" "}
+                    Сохранённая копия по {series.liveUpdate.snapshotEnd}; с {series.liveUpdate.start} по {series.liveUpdate.end} подгружено{" "}
+                    {series.liveUpdate.downloaded} (источники {series.liveUpdate.sources.join(", ")},{" "}
+                    <a href={series.liveUpdate.requestUrl} target="_blank" rel="noreferrer">
+                      URL запроса
+                    </a>
+                    ).
+                  </>
+                )}
               </>
             )}
           </dd>
