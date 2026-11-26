@@ -29,6 +29,7 @@ import { Tabs } from "@/components/Tabs";
 import { copy, currentLang, useLang } from "@/lib/i18n/lang";
 import { fullDate, placeLabel, placeRegion, plural } from "@/lib/i18n/format";
 import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
+import { LandCondition, LandSources } from "@/components/LandCondition";
 import styles from "./page.module.css";
 
 const T = copy(
@@ -70,6 +71,7 @@ const T = copy(
     noTypicalYear: "No complete calendar year in the data for this place, so there is no typical-year table.",
     adviceSources: "Advice sources",
     cropSources: "Crop data sources",
+    landSources: "Land condition sources",
     read: "read",
     limits: "Weather patterns alone cannot tell you whether crops were damaged.",
     tabSeason: "Season",
@@ -130,6 +132,7 @@ const T = copy(
     noTypicalYear: "Для этого места в данных нет полного календарного года, поэтому таблицы типичного года нет.",
     adviceSources: "Источники советов",
     cropSources: "Источники данных о культурах",
+    landSources: "Источники данных о землях",
     read: "прочитано",
     limits: "По одной только погоде нельзя сказать, пострадали ли посевы.",
     tabSeason: "Сезон",
@@ -649,6 +652,7 @@ export default function Home() {
             ))}
           </ul>
           <ActionsNow threats={summary.threats} year={summary.year} latest={summary.year === latestYear} />
+          <LandCondition placeId={series.data.id} />
           <details className={styles.more}>
             <summary>{t.monthly}</summary>
             {strip ? (
@@ -810,6 +814,12 @@ export default function Home() {
                 </li>
               ))}
             </ul>
+          </details>
+          <details className={styles.more}>
+            <summary>{t.landSources}</summary>
+            <div className={styles.sources}>
+              <LandSources readLabel={t.read} />
+            </div>
           </details>
           <DataMethod series={readyData} />
         </div>

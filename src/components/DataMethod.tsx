@@ -92,6 +92,16 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             days after the image date over MODIS, the nearest day on top. One day covers only part of the area and may be
             cloudy. Display only: no result is computed from it.
           </dd>
+          <dt>Land condition by region (Kazakhstan official reporting)</dt>
+          <dd>
+            Eroded agricultural and arable land for Akmola, Kostanay and North Kazakhstan regions, as of 1 November 2022,
+            from the Ministry of Ecology&apos;s National Report on the State of the Environment for 2022 (Table 5.4), and arable
+            area from the same report&apos;s regional sections. The eroded share of arable land is our calculation from those two
+            figures (not available for Kostanay, where the report gives no arable area). National context: 21.31% of land
+            degraded in 2019 (SDG 15.3.1, UNCCD). These are region-wide totals and say nothing about one field. Humus,
+            bonitet and salinity by region were not found in public reports. Links and exact table rows: Sources tab and
+            data/land in the repository.
+          </dd>
           <dt>Map borders</dt>
           <dd>Natural Earth country and province borders (public domain), clipped to this area.</dd>
           <dt>Weather station for the check</dt>
@@ -262,6 +272,16 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             масштаба 12 (возможности прочитаны 24 ноября 2026 года). С уровня 10 инструмент кладёт поверх MODIS снимки за дни
             от 8 дней до 8 дней после даты снимка, ближайший день сверху. Один день покрывает только часть территории и может быть
             облачным. Только для показа: ни один результат по ним не считается.
+          </dd>
+          <dt>Состояние земель по областям (официальная отчётность Казахстана)</dt>
+          <dd>
+            Эродированные с/х угодья и пашня Акмолинской, Костанайской и Северо-Казахстанской областей на 1 ноября 2022 года
+            из Национального доклада Минэкологии о состоянии окружающей среды за 2022 год (табл. 5.4) и площадь пашни из
+            разделов об областях того же доклада. Доля эродированной пашни — наш расчёт по этим двум цифрам (для Костанайской
+            области недоступна: площади пашни в докладе нет). Для сравнения по стране: 21,31% земель деградировано в 2019
+            году (ЦУР 15.3.1, UNCCD). Это итоги по области, они ничего не говорят об отдельном поле. Гумус, бонитет и
+            засолённость по областям в открытых отчётах не найдены. Ссылки и точные строки таблиц — во вкладке «Источники» и
+            в data/land репозитория.
           </dd>
           <dt>Границы на карте</dt>
           <dd>Границы стран и областей Natural Earth (общественное достояние), обрезанные по этому району.</dd>

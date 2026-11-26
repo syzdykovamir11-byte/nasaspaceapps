@@ -404,7 +404,7 @@ export function RotationSection({ series, input, onChange }: Props) {
             <p className={styles.note}>{t.noAlt}</p>
           )}
           {options.length === 2 && <p className={styles.note}>{t.oneAlt}</p>}
-          {series && <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang)} />}
+          {series && <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}
           <OptionList options={options} period={period} cellText={cellText} />
         </>
       )}

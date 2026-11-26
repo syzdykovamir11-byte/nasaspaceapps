@@ -8,6 +8,7 @@
 import { SOURCES, type SourceTag } from "@/lib/crops/crops";
 import type { Priority, RotationOption } from "@/lib/crops/rotation";
 import { cropName, OPTION_TITLE, WATER_WORD, yearsRu, type Lang } from "@/lib/i18n/format";
+import { erodedArableShare, KZ_DEGRADED_SHARE_2019, LAND_SOURCES, PLACE_REGION, REGION_LAND } from "@/lib/land/kz";
 
 export interface OptionFacts {
   title: string;
@@ -31,6 +32,34 @@ export interface SummaryFacts {
   options: OptionFacts[];
   sources: { tag: string; title: string }[];
   limits: string[];
+  /** Official region-wide land condition (thousand ha, as of 1 Nov 2022) for demo places; absent for a drawn field. */
+  landCondition?: {
+    region: string;
+    asOf: string;
+    erodedArableLandThousandHa: number;
+    erodedArableShareOfArablePercent: number | null;
+    slightlyErodedArableThousandHa: number;
+    mediumAndStronglyErodedArableThousandHa: number;
+    erodedFarmlandThousandHa: number;
+    kazakhstanDegradedLandPercent2019: number;
+  };
+}
+
+/** Land-condition facts for a demo place's region, or undefined. Same figures as the Season tab's land block. */
+export function landFacts(placeId: string, lang: Lang): SummaryFacts["landCondition"] {
+  const id = PLACE_REGION[placeId];
+  if (!id) return undefined;
+  const r = REGION_LAND[id];
+  return {
+    region: lang === "ru" ? r.nameRu : r.name,
+    asOf: "2022-11-01",
+    erodedArableLandThousandHa: r.erodedArable,
+    erodedArableShareOfArablePercent: erodedArableShare(r),
+    slightlyErodedArableThousandHa: r.erodedArableSlight,
+    mediumAndStronglyErodedArableThousandHa: r.erodedArableStrong,
+    erodedFarmlandThousandHa: r.erodedAgri,
+    kazakhstanDegradedLandPercent2019: KZ_DEGRADED_SHARE_2019,
+  };
 }
 
 /** Same option titles as on the cards. */
@@ -61,7 +90,14 @@ const W = {
 };
 
 /** Builds the facts from the same option objects the cards render. */
-export function buildFacts(options: RotationOption[], period: string, place: string, priority: Priority, lang: Lang = "en"): SummaryFacts {
+export function buildFacts(
+  options: RotationOption[],
+  period: string,
+  place: string,
+  priority: Priority,
+  lang: Lang = "en",
+  placeId = "",
+): SummaryFacts {
   const w = W[lang];
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
   return {
@@ -96,6 +132,7 @@ export function buildFacts(options: RotationOption[], period: string, place: str
       };
     }),
     ...buildFixedParts(lang),
+    ...(landFacts(placeId, lang) ? { landCondition: landFacts(placeId, lang) } : {}),
   };
 }
 
@@ -106,6 +143,8 @@ export function buildFixedParts(lang: Lang = "en"): Pick<SummaryFacts, "sources"
     sources: [
       { tag: "NASA POWER", title: "NASA POWER daily minimum air temperature at 2 m (frost years)" },
       ...(["C1", "C3"] as SourceTag[]).map((t) => ({ tag: t, title: SOURCES[t].title })),
+      { tag: "L1", title: LAND_SOURCES.L1.title },
+      { tag: "L2", title: LAND_SOURCES.L2.title },
     ],
     limits:
       lang === "ru"
@@ -126,6 +165,7 @@ export function buildFixedParts(lang: Lang = "en"): Pick<SummaryFacts, "sources"
 export const RUSSIAN_RULES = `
 
 Russian output:
+- The land line starts with "Земли в области:" instead of "Land in this region:".
 - Write the whole answer in plain, simple Russian, as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
 - Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Перед решением:".
 - Say "дни между заморозками" for the days between the last spring frost and the first autumn frost, "добавляет азот в почву" for a nitrogen-fixing legume, "потребность в воде" for FAO water need.
@@ -152,6 +192,7 @@ Sources:
 
 Format:
 - One line per option. Start it with "- ", the option title and a colon. At most 3 short sentences per line.
+- If the JSON has "landCondition", add one line before the last line that starts with "Land in this region:" and gives the eroded arable land in thousand ha, its share of arable land if it is not null, and how much of it is only slightly eroded, with the tag [L1]. Say it is a region-wide total from 1 November 2022, not the farmer's field. Do not link it to any option.
 - Then one last line that starts with "Before you decide:" and says to talk to an agronomist and names one limit from the JSON "limits" list.
 - At most 150 words in total. No headings, no bold, no other markdown.`;
 
