@@ -77,8 +77,9 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           <dd>
             MODIS Terra Corrected Reflectance (True Color), available from 24 Feb 2000, and MODIS Terra NDVI 8-day
             composite, available from 12 Feb 2025 (GIBS WMTS capabilities, read 15 Nov 2026). Served at zoom level 9,
-            about 180&nbsp;m per pixel at these latitudes. The image date is 15 July of the season on screen when the layer
-            has it, otherwise 15 July of the latest year; the date shown under the map is the one used. Needs the internet.
+            about 180&nbsp;m per pixel at these latitudes. For the current season the newest image is shown (yesterday&apos;s
+            for true colour and NDVI, 2 days back for HLS); for a past season, 15 July of that year when the layer has it,
+            otherwise 15 July of the latest year. The date shown under the map is the one used. Needs the internet.
             These are context layers: no result in the tool is computed from them. Clouds can hide the ground, and true colour
             images combine several satellite passes, which can leave visible seams. NDVI runs from 0.1 (bare, dry or sparse) to
             1.0 (dense green plants); values below 0, such as open water, are left clear, and low values can also come from
@@ -247,8 +248,9 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           <dd>
             MODIS Terra Corrected Reflectance (True Color), доступен с 24 февраля 2000 года, и MODIS Terra NDVI, 8-дневный
             композит, доступен с 12 февраля 2025 года (возможности GIBS WMTS, прочитано 15 ноября 2026 года). Отдаются на
-            уровне масштаба 9, около 180&nbsp;м на пиксель на этих широтах. Дата снимка — 15 июля показанного сезона, если
-            слой её содержит, иначе 15 июля последнего года; под картой показана использованная дата. Нужен интернет. Это
+            уровне масштаба 9, около 180&nbsp;м на пиксель на этих широтах. Для текущего сезона показывается самый свежий
+            снимок (вчерашний для естественных цветов и NDVI, двухдневной давности для HLS); для прошлого сезона — 15 июля
+            того года, если слой его содержит, иначе 15 июля последнего года. Под картой показана использованная дата. Нужен интернет. Это
             слои для контекста: ни один результат инструмента по ним не считается. Облака могут закрывать землю, а снимки в
             естественных цветах собраны из нескольких пролётов спутника, поэтому могут быть видны швы. NDVI идёт от 0,1
             (голая, сухая или редкая растительность) до 1,0 (густые зелёные растения); значения ниже 0, например открытая

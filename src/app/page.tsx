@@ -19,7 +19,7 @@ import { cellSizeKm } from "@/lib/power/grid";
 import { loadCachedSeries, loadDemoPoints } from "@/lib/power/load";
 import { loadLiveSeries, topUpSeries } from "@/lib/power/live";
 import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfIntersects, type LatLon } from "@/lib/map/geo";
-import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, type ViewMode } from "@/lib/map/gibs";
+import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, latestImageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
 import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
@@ -27,7 +27,7 @@ import { ActionsNow, LEVEL_WORD, seasonHeadline, threatTitle, ThreatItem } from 
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
 import { copy, currentLang, useLang } from "@/lib/i18n/lang";
-import { placeLabel, placeRegion, plural } from "@/lib/i18n/format";
+import { fullDate, placeLabel, placeRegion, plural } from "@/lib/i18n/format";
 import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
 import styles from "./page.module.css";
 
@@ -61,7 +61,9 @@ const T = copy(
     pastSeason: " · Past season",
     areaNote: (ns: number, ew: number) =>
       `This is the average weather over about ${ns} × ${ew} km around the point, not your field alone. Each row compares this season with every season here since 1981.`,
-    sourceLine: (win: string, year: number) => `NASA POWER · ${win} ${year} · area average`,
+    sourceLine: (win: string, year: number, through: string) => `NASA POWER · ${win} ${year} · area average · data through ${through}`,
+    seasonEnded: " · Season over",
+    seasonSoFar: " · Season in progress",
     compareCrops: "Compare crop rotations",
     fieldHealth: "How this season went",
     monthly: "A usual year, month by month",
@@ -119,7 +121,9 @@ const T = copy(
     pastSeason: " · Прошлый сезон",
     areaNote: (ns: number, ew: number) =>
       `Это средняя погода по округе примерно ${ns} × ${ew} км вокруг точки, а не только на вашем поле. Каждая строка сравнивает этот сезон со всеми сезонами здесь с 1981 года.`,
-    sourceLine: (win: string, year: number) => `NASA POWER · ${win} ${year} · среднее по округе`,
+    sourceLine: (win: string, year: number, through: string) => `NASA POWER · ${win} ${year} · среднее по округе · данные по ${through}`,
+    seasonEnded: " · Сезон завершён",
+    seasonSoFar: " · Сезон идёт",
     compareCrops: "Сравнить севообороты",
     fieldHealth: "Как прошёл этот сезон",
     monthly: "Обычный год по месяцам",
@@ -293,11 +297,13 @@ export default function Home() {
         ? points.data.find((p) => p.id === selected)
         : undefined;
 
-  // Imagery for the satellite / NDVI views: mid-July of the season on screen, when the layer has it.
-  const imageryYear = summary?.year ?? 2026;
+  // Imagery for the satellite / NDVI views: the newest image for the current season (or before a place is chosen),
+  // mid-July of the year for a past season, so its fields are seen in the growing season.
+  const imageryYear = summary?.year ?? new Date().getUTCFullYear();
+  const showLatest = !summary || summary.year === latestYear;
   const imagery = viewMode === "map" ? null : (() => {
     const layer = GIBS_LAYERS[viewMode];
-    const d = imageryDate(layer, imageryYear);
+    const d = showLatest ? { date: latestImageryDate(layer), fellBack: false } : imageryDate(layer, imageryYear);
     // Satellite view: sharper 30 m HLS tiles stacked on top when zoomed in to field scale.
     const detail = viewMode === "satellite" ? hlsStack(d.date).map((h) => h.url) : [];
     return { layer, ...d, url: gibsTileUrl(layer, d.date), detail };
@@ -614,7 +620,11 @@ export default function Home() {
           <p className={styles.seasonLine}>
             <strong>{placeLabel(lang, series.data.id, series.data.label)}</strong><br />
             {formatWindow(summary.window, lang)} {summary.year}
-            {summary.year !== latestYear && t.pastSeason}
+            {summary.year !== latestYear
+              ? t.pastSeason
+              : series.data.end > `${summary.year}-${String(summary.window.endMonth).padStart(2, "0")}-${String(summary.window.endDay).padStart(2, "0")}`
+                ? t.seasonEnded
+                : t.seasonSoFar}
           </p>
           <p className={styles.headline}>{seasonHeadline(lang, summary.threats)}</p>
           <p className={styles.areaNote}>
@@ -624,7 +634,7 @@ export default function Home() {
             {t.compareCrops}
           </button>
           <h3 className={styles.healthTitle}>{t.fieldHealth}</h3>
-          <p className={styles.sourceLine}>{t.sourceLine(formatWindow(summary.window, lang), summary.year)}</p>
+          <p className={styles.sourceLine}>{t.sourceLine(formatWindow(summary.window, lang), summary.year, fullDate(lang, series.data.end))}</p>
           <ul className={threatStyles.rows}>
             {summary.threats.map((th) => (
               <ThreatItem

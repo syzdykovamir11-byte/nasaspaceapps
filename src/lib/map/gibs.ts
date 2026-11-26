@@ -6,6 +6,14 @@
 
 export type ViewMode = "map" | "satellite" | "ndvi";
 
+const DAY_MS = 86_400_000;
+/**
+ * A date some days before today (UTC, YYYY-MM-DD). The newest imagery is used, so these are computed, not fixed.
+ * Publishing delay checked on 2026-11-26: MODIS true colour and the NDVI 8-day composite had tiles for the day
+ * before; HLS had tiles up to 2 days back (the day before returned 404).
+ */
+export const daysAgo = (n: number, now = Date.now()) => new Date(now - n * DAY_MS).toISOString().slice(0, 10);
+
 export interface GibsLayer {
   id: string;
   title: string;
@@ -13,7 +21,7 @@ export interface GibsLayer {
   maxNativeZoom: number;
   /** First date with imagery (YYYY-MM-DD). */
   firstDate: string;
-  /** Last date with imagery when the capabilities were read. */
+  /** Newest date with imagery: today minus the layer's publishing delay. */
   lastDate: string;
   sourceUrl: string;
 }
@@ -25,7 +33,7 @@ export const GIBS_LAYERS: Record<Exclude<ViewMode, "map">, GibsLayer> = {
     format: "jpg",
     maxNativeZoom: 9,
     firstDate: "2000-02-24",
-    lastDate: "2026-11-15",
+    lastDate: daysAgo(1),
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
   ndvi: {
@@ -34,7 +42,7 @@ export const GIBS_LAYERS: Record<Exclude<ViewMode, "map">, GibsLayer> = {
     format: "png",
     maxNativeZoom: 9,
     firstDate: "2025-02-12",
-    lastDate: "2026-11-14",
+    lastDate: daysAgo(1),
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
 };
@@ -55,7 +63,7 @@ export const HLS_LAYERS: GibsLayer[] = [
     format: "png",
     maxNativeZoom: 12,
     firstDate: "2015-11-28",
-    lastDate: "2026-11-19",
+    lastDate: daysAgo(2),
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
   {
@@ -64,7 +72,7 @@ export const HLS_LAYERS: GibsLayer[] = [
     format: "png",
     maxNativeZoom: 12,
     firstDate: "2013-03-22",
-    lastDate: "2026-11-19",
+    lastDate: daysAgo(2),
     sourceUrl: "https://nasa-gibs.github.io/gibs-api-docs/available-visualizations/",
   },
 ];
@@ -91,7 +99,12 @@ export function hlsStack(date: string): { url: string; date: string; layer: Gibs
   });
 }
 
-/** Mid-season date (15 July, our choice) used to show the field in the growing season. */
+/** Newest imagery date for a layer: used for the current season, so the map shows the field as it is now. */
+export function latestImageryDate(layer: GibsLayer): string {
+  return layer.lastDate;
+}
+
+/** Mid-season date (15 July, our choice) used to show a past season's fields in the growing season. */
 export const MID_SEASON = "07-15";
 
 /**
