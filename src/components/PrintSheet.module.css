@@ -1,0 +1,18 @@
+/* Printed page only (see .print-only in globals.css). Plain black on white, no panels or glass. */
+.sheet {
+  color: #000;
+  background: #fff;
+  font-size: 11pt;
+  line-height: 1.4;
+}
+.sheet h1 { font-size: 16pt; margin: 0 0 6pt; }
+.sheet h2 { font-size: 12.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+.sheet p { margin: 0 0 6pt; max-width: none; }
+.sheet ul,
+.sheet ol { margin: 0 0 6pt; padding-left: 18pt; }
+.sheet li { margin-bottom: 3pt; break-inside: avoid; }
+.sheet table { width: 100%; border-collapse: collapse; margin: 4pt 0 6pt; }
+.sheet th,
+.sheet td { border: 1px solid #999; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+.sheet th { background: #eee; }
+.link { font-size: 9pt; word-break: break-all; color: #333; }

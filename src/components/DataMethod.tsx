@@ -132,6 +132,15 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
             should check them first. Count the years with at least as many days as each crop needs from sowing to harvest (your value, or
             FAO&apos;s shortest).
           </li>
+          <li>
+            &quot;When to sow&quot; check: for a chosen sowing date (1 April – 30 June) and N days to harvest, count the years
+            in which none of the N days starting on the sowing day had a minimum below 0&nbsp;°C, using the same last
+            spring and first autumn frost per year. Sown the day after the last spring frost, a crop fits exactly when the
+            days between frosts are at least N, the same rule as the rotation check; tests check this on all 4 demo places.
+            Dates are days of the year, so in leap years they fall one calendar day earlier. The starting date is the day
+            after the 9-in-10 last spring frost (moved to 1 April or 30 June if it falls outside the slider); the starting
+            length is FAO&apos;s shortest period for the first crop of your rotation (spring wheat if none is chosen).
+          </li>
           <li>Typical year: share of years with frost in each month and the median monthly precipitation, 1981–2025.</li>
           <li>
             Independent check: POWER at the Kostanay point against NOAA GHCN-Daily station Kustanai (about 1&nbsp;km away),
@@ -312,6 +321,16 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
             июля или позже. Окно сезона и граница 15 июля выбраны для севера Казахстана; для поля в другом месте их нужно
             сначала проверить. Посчитать годы, в которых дней было не меньше, чем нужно каждой культуре от посева до уборки
             (ваше значение или наименьшее значение FAO).
+          </li>
+          <li>
+            Проверка «Когда сеять»: для выбранной даты посева (1 апреля – 30 июня) и N дней до уборки посчитать годы, в
+            которых ни в один из N дней, начиная с дня посева, минимум не опускался ниже 0&nbsp;°C. Используются те же
+            последний весенний и первый осенний заморозок каждого года. При посеве на следующий день после последнего
+            весеннего заморозка культура успевает ровно тогда, когда дней между заморозками не меньше N, — то же правило,
+            что в сравнении севооборотов; тесты проверяют это на всех 4 демо-местах. Даты — дни года, поэтому в високосные
+            годы они приходятся на календарный день раньше. Исходная дата — день после последнего весеннего заморозка
+            «9 лет из 10» (1 апреля или 30 июня, если он выходит за пределы ползунка); исходная длина — наименьшее значение
+            FAO для первой культуры вашего севооборота (яровая пшеница, если культура не выбрана).
           </li>
           <li>Типичный год: доля лет с заморозками в каждом месяце и медиана месячных осадков, 1981–2025.</li>
           <li>

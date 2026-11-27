@@ -145,6 +145,17 @@ html .leaflet-container .leaflet-control-attribution { border-top-left-radius: v
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+/* Printing: only the agronomist sheet (src/components/PrintSheet.tsx) is printed; the map and panels are hidden. */
+.print-only { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  /* The sheet is a direct child of <body>, next to the app, so everything else can be taken out of the layout. */
+  /* Only when a sheet exists (a place's data has loaded); otherwise the browser prints the page as it is. */
+  body:has(> .print-only) > :not(.print-only) { display: none !important; }
+  .print-only { display: block; }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -222,6 +222,19 @@ function ActionSrc({ tag }: { tag: ActionSourceTag }) {
 
 export const threatTitle = (lang: Lang, id: ThreatResult["id"]) => COPY[lang][id].title;
 
+/** The row's value with its unit and source, for the print sheet: "16 days (NASA POWER)". */
+export function threatValueText(lang: Lang, threat: ThreatResult): string {
+  const c = COPY[lang][threat.id];
+  const v = threat.ranking.value;
+  return `${c.format(v)} ${c.metricUnit(v)} (${c.provenance})`;
+}
+
+/** "29 of 45 other seasons (1981–2025) had a dry spell this long or longer." for the print sheet. */
+export function threatCompareText(lang: Lang, threat: ThreatResult, summary: SeasonSummary): string {
+  const r = threat.ranking;
+  return UI[lang].worse(r.asBadOrWorse, r.pastCount, `${summary.firstOtherYear}–${summary.lastOtherYear}`, COPY[lang][threat.id].compare);
+}
+
 /**
  * One threat as a single row the farmer can open: icon, title, level word and its plain meaning, the value and a
  * plain definition. Opening it shows the comparison with other seasons, what to do, and how it is measured.

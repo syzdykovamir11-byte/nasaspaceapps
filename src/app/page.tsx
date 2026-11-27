@@ -30,6 +30,10 @@ import { copy, currentLang, useLang } from "@/lib/i18n/lang";
 import { fullDate, placeLabel, placeRegion, plural } from "@/lib/i18n/format";
 import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
 import { LandCondition, LandSources } from "@/components/LandCondition";
+import { DAYS_MAX, DAYS_MIN, SOW_MAX, SOW_MIN, SowingCheck, type SowingInput } from "@/components/SowingCheck";
+import { PrintSheet } from "@/components/PrintSheet";
+import { ShareBar } from "@/components/ShareBar";
+import { cropName } from "@/lib/i18n/format";
 import styles from "./page.module.css";
 
 const T = copy(
@@ -74,6 +78,14 @@ const T = copy(
     landSources: "Land condition sources",
     read: "read",
     limits: "Weather patterns alone cannot tell you whether crops were damaged.",
+    notKnow: "What this tool does not know",
+    notKnowItems: (ns: number, ew: number) => [
+      `Your field itself. Every number is the average over about ${ns} × ${ew} km around the point, so a hollow, a slope or a lake nearby is not seen.`,
+      "Measurements at your farm. NASA POWER weather is a model estimate (MERRA-2 reanalysis), compared with one weather station (Kustanai) near one demo place, not measured in your field.",
+      "Crop damage or yield. “Unusual” means unusual for this place since 1981, not that crops were harmed.",
+      "Soil type, pests, prices and markets. There is no data for these in the tool.",
+      "The future. It counts past seasons; it is not a forecast.",
+    ],
     tabSeason: "Season",
     tabCrops: "Crops",
     tabSources: "Sources",
@@ -135,6 +147,14 @@ const T = copy(
     landSources: "Источники данных о землях",
     read: "прочитано",
     limits: "По одной только погоде нельзя сказать, пострадали ли посевы.",
+    notKnow: "Чего этот инструмент не знает",
+    notKnowItems: (ns: number, ew: number) => [
+      `Самого вашего поля. Каждое число — среднее по округе примерно ${ns} × ${ew} км вокруг точки, поэтому низина, склон или озеро рядом не видны.`,
+      "Замеров в вашем хозяйстве. Погода NASA POWER — модельная оценка (реанализ MERRA-2), сверенная с одной метеостанцией (Кустанай) у одного из демо-мест, а не замер на вашем поле.",
+      "Повреждений посевов и урожая. «Необычно» значит необычно для этого места с 1981 года, а не что посевы пострадали.",
+      "Типа почвы, вредителей, цен и рынков. Данных о них в инструменте нет.",
+      "Будущего. Здесь считаются прошлые сезоны; это не прогноз.",
+    ],
     tabSeason: "Сезон",
     tabCrops: "Культуры",
     tabSources: "Источники",
@@ -202,6 +222,10 @@ export default function Home() {
   const [tab, setTab] = useState<"season" | "rotations" | "data">("season");
   // Kept here so the farmer's rotation survives switching places.
   const [rotation, setRotation] = useState<RotationInput>({ years: Array(ROTATION_YEARS).fill(null), priority: "soil", days: {} });
+  // "When to sow" check; null values mean the defaults (see SowingCheck).
+  const [sowing, setSowing] = useState<SowingInput>({ sow: null, days: null });
+  // True once the start state was read from the address, so writing the address back cannot wipe it first.
+  const [urlRead, setUrlRead] = useState(false);
 
   const fieldId = field ? `field:${field.center[0].toFixed(4)},${field.center[1].toFixed(4)}` : null;
   const loadKey = selected === "field" ? (fieldId ? `${fieldId}#${seriesAttempt}` : null) : selected ? `${selected}#${seriesAttempt}` : null;
@@ -243,6 +267,22 @@ export default function Home() {
         if (rot.length === ROTATION_YEARS && rot.every((id) => Object.hasOwn(CROP_BY_ID, id))) {
           setRotation((r) => ({ ...r, years: rot }));
         }
+        const priority = q.get("priority");
+        if (priority === "soil" || priority === "water") setRotation((r) => ({ ...r, priority }));
+        // A shared own field: ?lat=53.21&lon=63.62 (checked live, like a typed point).
+        const lat = Number(q.get("lat"));
+        const lon = Number(q.get("lon"));
+        // Number("") is 0, so empty values must not count as a point at 0, 0.
+        if (!place && q.get("lat")?.trim() && q.get("lon")?.trim() && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+          setField({ ring: null, center: [lat, lon], areaHa: null });
+          setSelected("field");
+        }
+        const int = (k: string, lo: number, hi: number) => {
+          const n = Number(q.get(k));
+          return q.get(k)?.trim() && Number.isInteger(n) && n >= lo && n <= hi ? n : null;
+        };
+        setSowing({ sow: int("sow", SOW_MIN, SOW_MAX), days: int("days", DAYS_MIN, DAYS_MAX) });
+        setUrlRead(true);
       })
       .catch((e: unknown) => {
         if (!ac.signal.aborted) setPoints({ state: "error", message: errorText(e, "places", currentLang()) });
@@ -293,6 +333,34 @@ export default function Home() {
   const frostDates = useMemo(() => computeFrostDates(ffy), [ffy]);
   const frostPeriod = ffy.length ? `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}` : "";
   const latestYear = summary?.years[summary.years.length - 1];
+  // Default days for the sowing check: the shortest FAO value of the first crop in the rotation that has one,
+  // else spring wheat (the main crop of the region).
+  const sowCrop = rotation.years.map((id) => (id ? CROP_BY_ID[id] : undefined)).find((c) => c?.growingDays) ?? CROP_BY_ID.wheat!;
+  const defaultDays = { days: sowCrop.growingDays![0], crop: cropName(lang, sowCrop) };
+
+  // The address that reopens this view: place (or own point), season, rotation and the sowing check.
+  const shareQuery = useMemo(() => {
+    const q = new URLSearchParams();
+    if (selected === "field" && field) {
+      q.set("lat", field.center[0].toFixed(4));
+      q.set("lon", field.center[1].toFixed(4));
+    } else if (selected) q.set("place", selected);
+    // Only a season that is actually shown: an unknown year from a link falls back to the latest and is dropped.
+    if (selected && seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
+    if (rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
+    if (rotation.priority !== "soil") q.set("priority", rotation.priority);
+    if (sowing.sow !== null) q.set("sow", String(sowing.sow));
+    if (sowing.days !== null) q.set("days", String(sowing.days));
+    // Plain commas keep the link readable (?rotation=wheat,wheat,barley); they are allowed in a query string.
+    return q.toString().replace(/%2C/g, ",");
+  }, [selected, field, seasonYear, summary?.year, rotation.years, rotation.priority, sowing]);
+  useEffect(() => {
+    if (!urlRead) return;
+    const path = `${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
+    if (path !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", path);
+  }, [shareQuery, urlRead]);
+  // Only used by the share bar and the print sheet, which render after the place's data has loaded (client only).
+  const shareUrl = typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
   const selectedPoint =
     selected === "field"
       ? { id: "field", label: t.yourField, region: "", lat: field?.center[0] ?? 0, lon: field?.center[1] ?? 0 }
@@ -662,6 +730,15 @@ export default function Home() {
             )}
           </details>
           <p className={styles.limits}>{t.limits}</p>
+          <details className={styles.more}>
+            <summary>{t.notKnow}</summary>
+            <ul className={styles.notKnow}>
+              {t.notKnowItems(Math.round(cell.northSouth), Math.round(cell.eastWest)).map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
+          <ShareBar url={shareUrl} />
         </>
       )}
     </>
@@ -674,6 +751,10 @@ export default function Home() {
   ];
 
   return (
+    <>
+    {readyData && summary && (
+      <PrintSheet series={readyData} summary={summary} ffy={ffy} sowing={sowing} defaultDays={defaultDays.days} rotation={rotation} url={shareUrl} />
+    )}
     <div className={styles.app}>
       <aside ref={placesRef} className={`${styles.panel} ${styles.left}`} aria-label={t.placesAndMap}>
         <header className={styles.header}>
@@ -781,7 +862,13 @@ export default function Home() {
         </div>
         <div role="tabpanel" tabIndex={0} id="results-panel-rotations" aria-labelledby="results-tab-rotations" hidden={tab !== "rotations"}>
           {series && series.state !== "error" ? (
-            <RotationSection series={readyData} input={rotation} onChange={setRotation} />
+            <>
+              {readyData && ffy.length > 0 && (
+                <SowingCheck ffy={ffy} lat={readyData.lat} input={sowing} onChange={setSowing} defaultDays={defaultDays} />
+              )}
+              <RotationSection series={readyData} input={rotation} onChange={setRotation} />
+              {readyData && summary && <ShareBar url={shareUrl} />}
+            </>
           ) : (
             <p className={styles.muted}>{t.chooseFirstCrops}</p>
           )}
@@ -832,6 +919,7 @@ export default function Home() {
         </div>
       )}
     </div>
+    </>
   );
 }
 

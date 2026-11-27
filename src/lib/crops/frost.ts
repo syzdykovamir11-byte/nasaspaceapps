@@ -15,6 +15,34 @@ export interface FrostFreeYear {
   frostFreeDays: number;
 }
 
+export interface SowingYear {
+  year: number;
+  /** "spring": a frost on or after the sowing day; "autumn": a frost before the crop's days are over; null: no frost in them. */
+  frost: "spring" | "autumn" | null;
+}
+
+/**
+ * For a sowing day of year and a number of days the crop needs, which years had no frost (T2M_MIN < 0 °C) on any
+ * of those `days` days, starting on the sowing day (sowDoy … sowDoy + days − 1). This matches the rotation check,
+ * where a crop of N days fits a year with at least N frost-free days: sown the day after the last spring frost,
+ * it fits exactly when frostFreeDays >= days. The harvest day (sowDoy + days) itself may have a frost.
+ * Uses the per-year last spring and first autumn frost, so it is only exact for a sowing day before 15 July
+ * (the spring/autumn split in frostFreeByYear). Days of year count from 1 January of each year, so in leap
+ * years a date after 28 Feb is one calendar day earlier.
+ */
+export function sowingCheck(ffy: FrostFreeYear[], sowDoy: number, days: number): SowingYear[] {
+  const lastGrowingDay = sowDoy + days - 1;
+  return ffy.map((y) => ({
+    year: y.year,
+    frost:
+      y.lastSpringFrost !== null && y.lastSpringFrost >= sowDoy
+        ? "spring"
+        : y.firstAutumnFrost !== null && y.firstAutumnFrost <= lastGrowingDay
+          ? "autumn"
+          : null,
+  }));
+}
+
 const doy = (t: number, year: number) => Math.round((t - Date.UTC(year, 0, 1)) / DAY_MS) + 1;
 
 /**

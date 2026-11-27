@@ -78,6 +78,43 @@ Out of scope: data, rules for rotations, the Gemini summary, the Data tab, anyth
 - Empty Season tab shows the 3 steps of the app.
 - Checked by an independent 3-lens review plus a verifier; 20 confirmed findings fixed (past-season wording, Russian plurals, AI titles in sync with the cards, focus after source links, model-estimate note in the headline).
 
+## 2026-11-28: five features to stand out
+
+Status (28 Nov): user approved all but the offline web app (section 5, not built). Built: "When to sow" (1 + 3), agronomist sheet and share link (2), "What this tool does not know" on the Season tab (4). Independent 3-lens review with a verifier: 10 confirmed findings fixed, the main one an off-by-one between the sowing check and the rotation check (now the same rule, pinned by tests on all 4 demo places).
+
+Origin: the user asked for the first five ideas from the chat. All five reuse data the app already has (NASA POWER daily Tmin, FAO crop days); no new dataset, no new dependency.
+
+### 1 + 3. "When to sow" block with a what-if check (Crops tab, top)
+- A horizontal Jan–Dec strip: last spring frost (median and 9-in-10) and first autumn frost (median and 9-in-10), from `frostDates()` that already exists.
+- Two controls: sowing date (slider, 1 Apr – 30 Jun) and days from sowing to harvest (slider, 60–180, default = FAO shortest value of the first crop in the rotation, or 100 with a "your choice" label).
+- Result in one sentence: "In X of N years (1981–2025) there was no frost below 0 °C between this sowing date and harvest here (NASA POWER, area average)." Plus the year list as small chips (frost years marked).
+- New pure function `yearsWithoutFrost(ffy, sowDoy, days)` in `src/lib/crops/frost.ts`, unit-tested on a hand-made series and on the cached Kostanay data (cross-checked against the existing frost-free day counts).
+- Limits next to the number: 2 m air temperature over a ~55 km cell, light frost is survivable for many crops, not a yield forecast.
+- Why the Crops tab: it sits next to the rotation cards that already use the same frost check.
+
+### 2. Sheet for the agronomist
+- A "Print or save as PDF" button and a "Copy link" button at the bottom of the Season and Crops tabs.
+- Print: a print stylesheet hides the map and panels and prints one page: place, season, the threat rows with levels and numbers, frost dates, the sowing check, the 3 rotation cards' key facts, the questions for the agronomist, sources and the download date. Browser print, no PDF library.
+- Link: the app already reads `?place=…&season=…&rotation=…`; add writing them (and `sow=`, `days=`) to the address as the farmer changes them, so the copied link reopens the same view. Drawn fields: link holds `lat`/`lon` (live request).
+
+### 4. "What we do not know" on the Season tab
+- One closed disclosure under the threat rows, same style as the one on the Crops tab: area average not your field (cell size), model estimate (MERRA-2) not a station, red means unusual not damaged, no soil or yield data. Text taken from the brief's "What we do not claim".
+
+### 5. Works offline (installable web app)
+- `src/app/manifest.ts` (name, colours from the current theme, a plain SVG field icon, no NASA logo) and `public/sw.js` registered by a small client component.
+- Service worker: cache-first for `/_next/static/*` and `/data/*.json`; network-first with cache fallback for pages; never caches `/api/summary` or live NASA POWER / GIBS requests.
+- Offline result: the 4 demo places, season, crops and the sowing check work with no connection after one online visit. Map tiles and the AI summary need the internet and say so.
+
+### Files
+New: `src/components/SowingCheck.tsx` (+ css), `src/components/ShareBar.tsx` (+ css), `src/components/SwRegister.tsx`, `src/app/manifest.ts`, `public/sw.js`, `public/icon.svg`, tests for the new function.
+Changed: `src/lib/crops/frost.ts`, `src/app/page.tsx` (URL writing, blocks, print markup), `src/app/layout.tsx` (SW register), `src/app/globals.css` or `page.module.css` (print rules), `src/components/RotationSection.tsx` (one line to place the block), `src/components/DataMethod.tsx` (sowing check method + offline note). EN and RU copy for everything.
+
+### Checks
+typecheck, lint, tests; run the app, check all 5 at desktop and phone width in EN and RU; print preview; offline check (DevTools offline after one visit); independent diff review (subagent sees only the diff).
+
+### Out of scope
+New datasets, heat/rain cards, accounts, push notifications.
+
 ## 2026-11-25: Vercel deploys
 - Vercel (Hobby) blocks git-triggered deploys when the commit author is not the account owner. Commits signed "Field Tracker team" were BLOCKED, so production stayed on an old build.
 - Fix: this repo's git author is the owner's GitHub noreply address (set in the repo's local git config, not globally). Two blocked builds were redeployed by hand through Vercel before that.
