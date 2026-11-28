@@ -27,18 +27,23 @@ export interface SourcedLine {
   quote: string;
 }
 
+/*
+ * dry.doNow[0] and soil.doNow[0] are the same line on purpose (same A1 quote, same text): ActionsNow shows it once
+ * when both rows are worse than usual.
+ */
+
 export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: SourcedLine[] }> = {
   dry: {
     doNow: [
       {
-        text: "Keep the soil covered with crop residue (mulch). It slows the loss of soil moisture to evaporation.",
-        textRu: "Держите почву укрытой растительными остатками (мульчей). Это замедляет потерю почвенной влаги на испарение.",
+        text: "Leave straw and stubble on the field so the soil stays covered. Then less moisture evaporates from the soil.",
+        textRu: "Оставляйте солому и стерню на поле, чтобы почва была укрыта. Так из почвы испаряется меньше влаги.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
       {
-        text: "More soil cover means more of the rain soaks into the soil instead of running off.",
-        textRu: "Чем больше почва укрыта, тем больше дождевой воды впитывается в неё, а не стекает.",
+        text: "The better the soil is covered, the more rain soaks in instead of running off.",
+        textRu: "Чем лучше почва укрыта, тем больше дождя впитывается в неё, а не стекает.",
         source: "A1",
         quote: "The percentage of rainwater that infiltrates the soil depends on the amount of soil cover provided.",
       },
@@ -55,8 +60,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   soil: {
     doNow: [
       {
-        text: "Keep crop residue on the soil surface. It slows the loss of soil moisture to evaporation.",
-        textRu: "Оставляйте растительные остатки на поверхности почвы. Это замедляет потерю почвенной влаги на испарение.",
+        text: "Leave straw and stubble on the field so the soil stays covered. Then less moisture evaporates from the soil.",
+        textRu: "Оставляйте солому и стерню на поле, чтобы почва была укрыта. Так из почвы испаряется меньше влаги.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
@@ -73,8 +78,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   frost: {
     doNow: [
       {
-        text: "Sow annual crops after the chance of spring frost has dropped. The dates below show when that usually happens here.",
-        textRu: "Сейте однолетние культуры после того, как вероятность весенних заморозков снизилась. Даты ниже показывают, когда это обычно бывает здесь.",
+        text: "Sow annual crops after the chance of spring frost has dropped. The usual frost dates here are in the “Frost days” row above.",
+        textRu: "Сейте однолетние культуры, когда риск весенних заморозков уже снизился. Обычные даты заморозков здесь — в строке «Дни с заморозком» выше.",
         source: "A2",
         quote: "planting annual crops after the probability of frost has diminished in the spring",
       },

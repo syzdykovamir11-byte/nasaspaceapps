@@ -338,8 +338,8 @@ export default function PointMap({
       role="region"
       aria-label={
         lang === "ru"
-          ? "Карта севера Казахстана с четырьмя демо-местами и вашим полем. С клавиатуры пользуйтесь списком мест и инструментами поля на панели."
-          : "Map of northern Kazakhstan with the four demo places and your field. With a keyboard, use the place list and the field tools in the panel instead."
+          ? "Карта севера Казахстана с четырьмя городами и вашим полем. С клавиатуры пользуйтесь списком городов и кнопками поля на панели."
+          : "Map of northern Kazakhstan with four towns and your field. With a keyboard, use the list of towns and the field buttons in the panel instead."
       }
     >
       <MapContainer
@@ -419,7 +419,13 @@ export default function PointMap({
         <PlainAttributionPrefix />
         <LockMinZoomToFit />
         {fill && <RefitOnResize field={field} />}
-        <ZoomControl position="bottomleft" />
+        {/* Keyed by language: Leaflet sets the button tooltips only when the control is created. */}
+        <ZoomControl
+          key={lang}
+          position="bottomleft"
+          zoomInTitle={lang === "ru" ? "Приблизить" : "Zoom in"}
+          zoomOutTitle={lang === "ru" ? "Отдалить" : "Zoom out"}
+        />
       </MapContainer>
     </div>
   );

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { CROP_BY_ID, CROPS, SOURCES, type SourceTag } from "@/lib/crops/crops";
 import { frostFreeByYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
-import { buildOptions, daysFor, WATER_SAME_MM, type CropFit, type FarmerDays, type Priority, type RotationOption } from "@/lib/crops/rotation";
+import { buildOptions, daysFor, WATER_SAME_MM, type CropFit, type FarmerDays, type OptionKind, type Priority, type RotationOption } from "@/lib/crops/rotation";
 import { median } from "@/lib/indices/rank";
 import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
@@ -30,11 +30,33 @@ const MAX_DAYS = 365;
 
 const yearsN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year", "years"] : ["года", "лет", "лет"]);
 const daysN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["day", "days"] : ["дня", "дней", "дней"]);
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * Plain option titles for the screen only. OPTION_TITLE in format.ts stays as it is, because buildFacts
+ * sends it to the AI summary and those facts must not change.
+ */
+const DISPLAY_TITLE: Record<Lang, Record<OptionKind, string>> = {
+  en: {
+    current: OPTION_TITLE.en.current,
+    legume: "Add pea or another legume",
+    water: OPTION_TITLE.en.water,
+    season: "A crop that more often has enough frost-free days",
+    family: "Don't sow related crops one after another",
+  },
+  ru: {
+    current: OPTION_TITLE.ru.current,
+    legume: "Добавить горох или другую бобовую",
+    water: OPTION_TITLE.ru.water,
+    season: "Культура, которой чаще хватает дней без заморозков",
+    family: "Не сеять родственные культуры подряд",
+  },
+};
 
 const T = copy(
   {
     priority: { soil: "Improve soil", water: "Save water" } as Record<Priority, string>,
-    title: OPTION_TITLE.en,
+    title: DISPLAY_TITLE.en,
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
     days: "days",
     compare: "Compare rotations",
@@ -74,13 +96,14 @@ const T = copy(
     cropDataQ: "Where does the crop data come from?",
     read: "read",
     changeText: (i: number, to: string, from: string) => `Year ${i}: ${from} → ${to}`,
-    chipFrost: (atMost: boolean, n: number, total: number) => `Enough days between frosts: ${atMost ? "up to " : ""}${n} of ${total} years`,
-    chipFrostUnknown: "Enough days between frosts: not known",
+    chipFrost: (atMost: boolean, n: number, total: number) => `Enough frost-free days: ${atMost ? "at most " : ""}${n} of ${total} years`,
+    chipFrostUnknown: "Enough frost-free days: not known",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
       ({ less: "Needs less water than now", "about the same": "About the same water as now", more: "Needs more water than now", unknown: "Water need: not known" })[w],
-    addsN: "Adds nitrogen to soil",
+    addsN: "May add nitrogen to the soil",
     noN: "Adds no nitrogen",
-    tapOption: (period: string) => `Tap an option to see why it is suggested. Years between frosts: NASA POWER, ${period}. Crop days and water: FAO guide values`,
+    tapOption: (period: string) =>
+      `Tap an option to see why. Frost dates: NASA POWER, ${period}. Crop data: FAO guide (Food and Agriculture Organization of the UN)`,
     notUsed: (min: number, max: number, cur: string) => `Not used: enter whole days from ${min} to ${max}. Still using ${cur}.`,
     noValue: "no value",
     faoGuide: (r: string, mine: boolean) => `FAO guide: ${r}${mine ? " · using your value" : ""}`,
@@ -97,32 +120,40 @@ const T = copy(
     why: "Why: ",
     whyCurrent: "This is what you grow now. The other options are compared with it.",
     swap: (to: string, from: string, i: number) => `Year ${i}: ${from} → ${to}.`,
-    ruleLegume: " Our rule: where a cereal follows a cereal, put in a legume, a crop that adds nitrogen to the soil.",
-    ruleWater: " Our rule: swap the crop with the highest FAO water need for the crop in our table with the lowest",
-    ruleFamily: " Our rule: where one crop family follows itself, put a crop from another family in that slot",
+    reasonLegume: (to: string) => ` ${capitalize(to)} is a legume; it may add nitrogen to the soil.`,
+    reasonWater: (to: string, from: string, less: boolean) =>
+      less
+        ? ` ${capitalize(to)} needs less water than ${from} (FAO guide).`
+        : ` ${capitalize(to)} has a slightly lower water need than ${from} in the FAO guide.`,
+    reasonSeason: (to: string, from: string) => ` ${capitalize(to)} had enough frost-free days in more past years than ${from}.`,
+    reasonFamily: (to: string) => ` Here related crops came one after another; ${to} is from another family.`,
+    more: "More details",
+    ruleLegume: "Our rule: where a cereal follows a cereal, put in a legume, a crop that adds nitrogen to the soil.",
+    ruleWater: "Our rule: swap the crop with the highest FAO water need for the crop in our table with the lowest",
+    ruleFamily: "Our rule: where one crop family follows itself, put a crop from another family in that slot",
     ruleFamilyEnd: " Whether this helps against pests or disease on your farm is for your agronomist to judge; this tool has no pest data.",
     ruleSeason:
-      " Our rule: swap the crop whose days from sowing to harvest fit between the frosts in the fewest years for the crop that fits in the most years",
+      "Our rule: swap the crop whose days from sowing to harvest fit between the frosts in the fewest years for the crop that fits in the most years",
     legumesLeftOut: " (legumes left out, as they have their own option)",
-    factEvery: "Years with enough days between frosts for every crop",
+    factEvery: "Years with enough frost-free days for every crop",
     factUnknown: "Unknown: no days from sowing to harvest for these crops",
-    factAtMost: (n: number, total: number, period: string, names: string) => `At most ${n} of ${total} years (${period}); unknown for ${names}`,
+    factAtMost: (n: number, total: number, period: string, names: string) => `At most ${n} of ${total} years (${period}); no data for ${names}`,
     factFits: (n: number, total: number, period: string) => `${n} of ${total} years (${period})`,
-    hardest: (name: string) => `Hardest to fit: ${name}`,
-    longEnoughFor: (name: string) => `Long enough for ${name}`,
+    hardest: (name: string) => `Takes longest to grow: ${name}`,
+    longEnoughFor: (name: string) => `${capitalize(name)}: enough frost-free days`,
     unknown: "Unknown",
     nOfYears: (n: number, total: number) => `${n} of ${total} years`,
     waterNeed: (pair: string | null) => `Water need${pair ? `: ${pair}` : " vs now"}`,
     vs: (a: string, b: string) => `${a} vs ${b}`,
     waterUnknown: "Unknown (no FAO value for one of them)",
     perSeason: "per season",
+    irrigatedShort: "(FAO, for irrigated fields)",
     waterHow: (mm: number) =>
       `FAO guide values for irrigated crops, compared by the middle of each range; under ${mm} mm apart counts as “about the same” (our choice).`,
-    addsNTitle: "Adds nitrogen to soil",
+    addsNTitle: "May add nitrogen to the soil",
     yes: (names: string) => `Yes (${names})`,
     no: "No",
-    caveat:
-      "Days between frosts: from the last spring frost to the first autumn frost (air below 0 °C, NASA POWER, area average). Many crops survive a light frost.",
+    caveat: "Frost here means air below 0 °C over the area around the point (NASA POWER). Many crops survive a light frost.",
     evidence: "Evidence",
     faoPeriod: (r: string) => `FAO total growing period ${r}`,
     noFaoPeriod: "no growing period listed by FAO",
@@ -154,7 +185,7 @@ const T = copy(
   },
   {
     priority: { soil: "Улучшить почву", water: "Сэкономить воду" } as Record<Priority, string>,
-    title: OPTION_TITLE.ru,
+    title: DISPLAY_TITLE.ru,
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
     days: "дней",
     compare: "Сравнение севооборотов",
@@ -194,14 +225,15 @@ const T = copy(
     cropDataQ: "Откуда данные о культурах?",
     read: "прочитано",
     changeText: (i: number, to: string, from: string) => `Год ${i}: ${from} → ${to}`,
-    chipFrost: (atMost: boolean, n: number, total: number) => `Хватает дней между заморозками: ${atMost ? "до " : ""}${n} из ${total} ${yearsN("ru", total)}`,
-    chipFrostUnknown: "Хватает дней между заморозками: неизвестно",
+    chipFrost: (atMost: boolean, n: number, total: number) =>
+      `Хватает дней без заморозков: ${atMost ? "не больше " : ""}${n} из ${total} ${yearsN("ru", total)}`,
+    chipFrostUnknown: "Хватает дней без заморозков: неизвестно",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
       ({ less: "Нужно меньше воды, чем сейчас", "about the same": "Воды примерно столько же", more: "Нужно больше воды, чем сейчас", unknown: "Потребность в воде неизвестна" })[w],
-    addsN: "Даёт почве азот",
+    addsN: "Может добавить почве азот",
     noN: "Не даёт почве азот",
     tapOption: (period: string) =>
-      `Нажмите на вариант, чтобы увидеть, почему он предложен. Годы между заморозками: NASA POWER, ${period}. Дни культур и вода: справочные значения FAO`,
+      `Нажмите на вариант, чтобы узнать почему. Даты заморозков: NASA POWER, ${period}. Данные о культурах: справочник FAO (продовольственная организация ООН)`,
     notUsed: (min: number, max: number, cur: string) => `Не принято: введите целое число дней от ${min} до ${max}. Пока используется ${cur}.`,
     noValue: "без значения",
     faoGuide: (r: string, mine: boolean) => `Справочник FAO: ${r}${mine ? " · используется ваше значение" : ""}`,
@@ -219,33 +251,42 @@ const T = copy(
     why: "Почему: ",
     whyCurrent: "Это то, что вы выращиваете сейчас. Остальные варианты сравниваются с ним.",
     swap: (to: string, from: string, i: number) => `Год ${i}: ${from} → ${to}.`,
-    ruleLegume: " Наше правило: где зерновая идёт после зерновой, поставить бобовую — культуру, которая добавляет азот в почву.",
-    ruleWater: " Наше правило: заменить культуру с наибольшей потребностью в воде по FAO на культуру из нашей таблицы с наименьшей",
-    ruleFamily: " Наше правило: где одно семейство культур идёт само за собой, поставить на это место культуру другого семейства",
+    reasonLegume: (to: string) => ` Бобовая культура «${to}» может добавить почве азот.`,
+    reasonWater: (to: string, from: string, less: boolean) =>
+      less
+        ? ` Культуре «${to}» нужно меньше воды, чем культуре «${from}» (справочник FAO).`
+        : ` По справочнику FAO культуре «${to}» нужно чуть меньше воды, чем культуре «${from}».`,
+    reasonSeason: (to: string, from: string) =>
+      ` Культуре «${to}» в прошлые годы чаще хватало дней без заморозков, чем культуре «${from}».`,
+    reasonFamily: (to: string) => ` Здесь родственные культуры шли подряд; «${to}» — из другого семейства.`,
+    more: "Подробнее",
+    ruleLegume: "Наше правило: где зерновая идёт после зерновой, поставить бобовую — культуру, которая добавляет азот в почву.",
+    ruleWater: "Наше правило: заменить культуру с наибольшей потребностью в воде по FAO на культуру из нашей таблицы с наименьшей",
+    ruleFamily: "Наше правило: где одно семейство культур идёт само за собой, поставить на это место культуру другого семейства",
     ruleFamilyEnd: " Помогает ли это против вредителей или болезней в вашем хозяйстве, решать агроному; данных о вредителях в инструменте нет.",
     ruleSeason:
-      " Наше правило: заменить культуру, у которой дни от посева до уборки укладываются между заморозками в наименьшем числе лет, на культуру, которая укладывается в наибольшем",
+      "Наше правило: заменить культуру, у которой дни от посева до уборки укладываются между заморозками в наименьшем числе лет, на культуру, которая укладывается в наибольшем",
     legumesLeftOut: " (бобовые не рассматривались, у них свой вариант)",
-    factEvery: "Годы, когда всем культурам хватило дней между заморозками",
+    factEvery: "Годы, когда всем культурам хватило дней без заморозков",
     factUnknown: "Неизвестно: для этих культур нет дней от посева до уборки",
     factAtMost: (n: number, total: number, period: string, names: string) =>
-      `Не более ${n} из ${total} ${yearsN("ru", total)} (${period}); неизвестно для: ${names}`,
+      `Не больше ${n} из ${total} ${yearsN("ru", total)} (${period}); нет данных для: ${names}`,
     factFits: (n: number, total: number, period: string) => `${n} из ${total} ${yearsN("ru", total)} (${period})`,
-    hardest: (name: string) => `Труднее всего уложиться: ${name}`,
-    longEnoughFor: (name: string) => `Достаточно длинный для: ${name}`,
+    hardest: (name: string) => `Дольше всех растёт: ${name}`,
+    longEnoughFor: (name: string) => `${capitalize(name)}: хватает дней без заморозков`,
     unknown: "Неизвестно",
     nOfYears: (n: number, total: number) => `${n} из ${total} ${yearsN("ru", total)}`,
     waterNeed: (pair: string | null) => `Потребность в воде${pair ? `: ${pair}` : " по сравнению с текущим"}`,
     vs: (a: string, b: string) => `${a} / ${b}`,
     waterUnknown: "Неизвестно (у FAO нет значения для одной из культур)",
     perSeason: "за сезон",
+    irrigatedShort: "(FAO, для поливных полей)",
     waterHow: (mm: number) =>
       `Справочные значения FAO для орошаемых культур, сравниваются по середине каждого диапазона; разница меньше ${mm} мм считается «примерно столько же» (наш выбор).`,
-    addsNTitle: "Добавляет азот в почву",
+    addsNTitle: "Может добавить почве азот",
     yes: (names: string) => `Да (${names})`,
     no: "Нет",
-    caveat:
-      "Дни между заморозками: от последнего весеннего до первого осеннего заморозка (воздух ниже 0 °C, NASA POWER, среднее по территории). Многие культуры переносят лёгкий заморозок.",
+    caveat: "Заморозок — воздух ниже 0 °C по округе вокруг точки (NASA POWER). Многие культуры переносят лёгкий заморозок.",
     evidence: "Доказательства",
     faoPeriod: (r: string) => `Общий период вегетации по FAO ${r}`,
     noFaoPeriod: "период вегетации у FAO не указан",
@@ -287,8 +328,6 @@ function Src({ tag }: { tag: SourceTag }) {
     </a>
   );
 }
-
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Word joiner after the dash and a no-break space before the unit keep "120–150 days" on one line.
 const range = (r: readonly [number, number], unit: string) => `${r[0]}–\u2060${r[1]}\u00a0${unit}`;
@@ -593,6 +632,8 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
   const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => cn(f.crop)))];
   const legume = ev.legumes.find((c) => c.nFixKgHa);
   const hasFallow = ev.crops.some((c) => c.group === "fallow");
+  const to = o.change ? cn(o.change.to.crop) : "";
+  const from = o.change ? cn(o.change.from.crop) : "";
 
   const benefits: React.ReactNode[] = [];
   if (ev.legumes.length) {
@@ -619,15 +660,28 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
         })}
       </ol>
 
-      <p className={styles.why}>
-        <strong>{t.why}</strong>
-        {o.kind === "current" && t.whyCurrent}
-        {o.kind !== "current" && o.change && t.swap(cn(o.change.to.crop), cn(o.change.from.crop), o.change.index + 1)}
-        {o.kind === "legume" && o.change && t.ruleLegume}
-        {o.kind === "water" && o.change && `${t.ruleWater}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
-        {o.kind === "family" && o.change && `${t.ruleFamily}${o.legumesExcluded ? t.legumesLeftOut : ""}.${t.ruleFamilyEnd}`}
-        {o.kind === "season" && o.change && `${t.ruleSeason}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
-      </p>
+      <div className={styles.why}>
+        <p>
+          <strong>{t.why}</strong>
+          {o.kind === "current" && t.whyCurrent}
+          {o.kind !== "current" && o.change && t.swap(to, from, o.change.index + 1)}
+          {o.kind === "legume" && o.change && t.reasonLegume(to)}
+          {o.kind === "water" && o.change && t.reasonWater(to, from, o.water === "less")}
+          {o.kind === "season" && o.change && t.reasonSeason(to, from)}
+          {o.kind === "family" && o.change && t.reasonFamily(to)}
+        </p>
+        {o.kind !== "current" && o.change && (
+          <details className={`${styles.details} ${styles.more}`}>
+            <summary>{t.more}</summary>
+            <p>
+              {o.kind === "legume" && t.ruleLegume}
+              {o.kind === "water" && `${t.ruleWater}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
+              {o.kind === "family" && `${t.ruleFamily}${o.legumesExcluded ? t.legumesLeftOut : ""}.${t.ruleFamilyEnd}`}
+              {o.kind === "season" && `${t.ruleSeason}${o.legumesExcluded ? t.legumesLeftOut : ""}.`}
+            </p>
+          </details>
+        )}
+      </div>
 
       <dl className={styles.facts}>
         <div>
@@ -660,12 +714,21 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
           <div>
             <dt>{t.waterNeed(o.change ? t.vs(cn(o.change.to.crop), cn(o.change.from.crop)) : null)}</dt>
             <dd>
-              {o.water === "unknown" ? t.waterUnknown : capitalize(WATER_WORD[lang][o.water])}
+              {o.water === "unknown" ? (
+                t.waterUnknown
+              ) : (
+                <>
+                  {capitalize(WATER_WORD[lang][o.water])} <span className={styles.ddAside}>{t.irrigatedShort}</span>
+                </>
+              )}
               {o.change?.to.crop.waterMm && o.change.from.crop.waterMm && (
-                <span className={styles.ddNote}>
-                  {t.vs(range(o.change.to.crop.waterMm, t.mm), range(o.change.from.crop.waterMm, t.mm))} {t.perSeason} <Src tag="C1" />.{" "}
-                  {t.waterHow(WATER_SAME_MM)}
-                </span>
+                <details className={`${styles.details} ${styles.more}`}>
+                  <summary>{t.more}</summary>
+                  <p>
+                    {t.vs(range(o.change.to.crop.waterMm, t.mm), range(o.change.from.crop.waterMm, t.mm))} {t.perSeason} <Src tag="C1" />.{" "}
+                    {t.waterHow(WATER_SAME_MM)}
+                  </p>
+                </details>
               )}
             </dd>
           </div>

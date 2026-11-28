@@ -12,8 +12,9 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
   return (
     <section aria-labelledby="data-method" className={styles.section}>
       <h2 id="data-method" className={styles.heading}>Data &amp; method</h2>
+      <p className={styles.subtitle}>Technical details, for your agronomist and for checking the numbers.</p>
       <details className={styles.panel}>
-        <summary>Show datasets, processing steps and limits</summary>
+        <summary>Show details: data, how we count, limits</summary>
 
         <h3>Datasets</h3>
         <dl className={styles.list}>
@@ -124,7 +125,9 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
           </li>
           <li>
             Rank the chosen season against the other seasons since 1981 at the same point. Among the worst 10% is
-            &quot;Unusual&quot;, among the worst 25% is &quot;Watch&quot;. These cut-offs are our choice.
+            &quot;Unusual&quot;, among the worst 25% is &quot;Watch&quot;. These cut-offs are our choice. In plain words:
+            &quot;Unusual&quot; is a season among the worst 10% here since 1981 (about 1 season in 10); &quot;Watch&quot; is
+            among the worst 25% (about 1 in 4) but not the worst 10%.
           </li>
           <li>
             Days between frosts for each calendar year: from the last day below 0&nbsp;°C before 15 July to the first on or
@@ -166,17 +169,27 @@ function DataMethodEn({ series }: { series: PowerSeries | null }) {
 
         <h3>Limits</h3>
         <ul className={styles.steps}>
-          <li>One grid cell covers tens of kilometres. The tool describes the area around a point, not your field.</li>
-          <li>POWER is a model reanalysis (MERRA-2), not station measurements. It may differ from local weather stations.</li>
-          <li>Colours say a season was unusual for this place. They do not say a crop was damaged.</li>
-          <li>Frost here is air frost at 2&nbsp;m averaged over the cell. Many crops survive light frost.</li>
           <li>
-            Soil moisture is a modelled area average, not checked against a ground station. There is no data on soil type
-            or fertility, pests, prices, markets or equipment. No yield or income predictions.
+            One weather point (one grid cell) covers tens of kilometres. The tool describes the area around a point, not
+            your field.
           </li>
           <li>
-            The 4 demo places work offline. Your own field and the Satellite and NDVI views need the internet. The season
-            window was chosen for northern Kazakhstan.
+            The weather is a NASA computer estimate (model reanalysis, MERRA-2), not measured at weather stations. It can
+            differ from what a nearby weather station recorded.
+          </li>
+          <li>The colours show that a season was unusual for this place. They do not show whether crops were damaged.</li>
+          <li>
+            Frost here means the air at 2&nbsp;m above the ground fell below 0&nbsp;°C, averaged over the area. Many crops
+            survive a light frost.
+          </li>
+          <li>
+            Soil moisture is a computer estimate averaged over the area, not checked against a ground station. The tool
+            knows nothing about soil type or fertility, pests, prices, markets or equipment. It does not predict yield or
+            income.
+          </li>
+          <li>
+            The 4 demo places work without the internet. Your own field and the Satellite and NDVI views need the internet.
+            The season dates were chosen for northern Kazakhstan.
           </li>
         </ul>
 
@@ -201,8 +214,9 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
   return (
     <section aria-labelledby="data-method" className={styles.section}>
       <h2 id="data-method" className={styles.heading}>Данные и метод</h2>
+      <p className={styles.subtitle}>Технические подробности — для агронома и для проверки цифр.</p>
       <details className={styles.panel}>
-        <summary>Показать наборы данных, шаги обработки и ограничения</summary>
+        <summary>Показать подробности: данные, как считаем, ограничения</summary>
 
         <h3>Наборы данных</h3>
         <dl className={styles.list}>
@@ -314,7 +328,9 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
           </li>
           <li>
             Сравнить выбранный сезон с другими сезонами с 1981 года в той же точке. Среди худших 10% — «Необычно», среди
-            худших 25% — «Внимание». Эти пороги — наш выбор.
+            худших 25% — «Внимание». Эти пороги — наш выбор. Проще говоря: «Необычно» — сезон среди 10% самых плохих
+            здесь с 1981 года (примерно 1 сезон из 10); «Внимание» — среди 25% самых плохих (примерно 1 из 4), но не среди
+            10%.
           </li>
           <li>
             Дни между заморозками для каждого календарного года: от последнего дня ниже 0&nbsp;°C до 15 июля до первого 15
@@ -356,17 +372,26 @@ function DataMethodRu({ series }: { series: PowerSeries | null }) {
 
         <h3>Ограничения</h3>
         <ul className={styles.steps}>
-          <li>Одна ячейка сетки охватывает десятки километров. Инструмент описывает территорию вокруг точки, а не ваше поле.</li>
-          <li>POWER — модельный реанализ (MERRA-2), а не измерения станций. Он может отличаться от местных метеостанций.</li>
-          <li>Цвета говорят, что сезон был необычным для этого места. Они не говорят, что посевы пострадали.</li>
-          <li>Заморозок здесь — заморозок в воздухе на высоте 2&nbsp;м, в среднем по ячейке. Многие культуры переносят лёгкий заморозок.</li>
           <li>
-            Влажность почвы — модельное среднее по территории, не сверенное с наземной станцией. Нет данных о типе и
-            плодородии почвы, вредителях, ценах, рынках или технике. Нет прогнозов урожая или дохода.
+            Одна точка погоды (одна ячейка сетки) охватывает десятки километров. Инструмент описывает округу вокруг точки, а
+            не ваше поле.
           </li>
           <li>
-            4 демо-места работают без интернета. Вашему полю и видам «Спутник» и NDVI нужен интернет. Окно сезона выбрано для
-            севера Казахстана.
+            Погода здесь — расчёт NASA по модели (реанализ MERRA-2), а не измерения метеостанций. Она может отличаться от
+            того, что записала ближайшая метеостанция.
+          </li>
+          <li>Цвета показывают, что сезон был необычным для этого места. Они не показывают, пострадали ли посевы.</li>
+          <li>
+            Заморозок здесь — воздух на высоте 2&nbsp;м над землёй холоднее 0&nbsp;°C, в среднем по округе. Многие культуры
+            переносят лёгкий заморозок.
+          </li>
+          <li>
+            Влажность почвы — расчёт по модели, среднее по округе, не сверенное с наземной станцией. Инструмент ничего не
+            знает о типе и плодородии почвы, вредителях, ценах, рынках и технике. Урожай и доход он не предсказывает.
+          </li>
+          <li>
+            4 демо-места работают без интернета. Вашему полю и видам «Спутник» и NDVI нужен интернет. Сроки сезона выбраны
+            для севера Казахстана.
           </li>
         </ul>
 

@@ -223,6 +223,17 @@
   padding: var(--space-3) var(--space-4);
 }
 .error p { max-width: none; margin: 0 0 var(--space-2); }
+/* Technical error text, closed under the plain sentence. */
+.errorMore { margin: 0 0 var(--space-2); font-size: var(--step--1); }
+.errorMore summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
+.errorMore summary:hover { text-decoration: underline; }
+.errorMore p { color: var(--muted); overflow-wrap: anywhere; }
+
+/* Plain intro at the top of the Sources tab. */
+.sourcesIntro { margin: 0 0 var(--space-3); }
+.sourcesIntro p { margin: 0 0 var(--space-2); }
+.sourcesIntro ul { margin: 0; padding-left: var(--space-5); color: var(--muted); font-size: var(--step--1); }
+.sourcesIntro li { margin-bottom: var(--space-1); }
 
 .retry {
   min-height: 44px;
@@ -384,8 +395,6 @@
 .pointButton span:last-child { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel { overflow-x: hidden; }
 
-/* Plain one-line answer at the top of the Season tab. */
-.headline { margin: 0 0 var(--space-3); font-size: var(--step-1); font-weight: 600; line-height: 1.35; text-wrap: pretty; }
 .sourceLine { margin: calc(-1 * var(--space-1)) 0 var(--space-2); font-size: var(--step--1); color: var(--muted); }
 
 /* Empty state: the three steps of the app, the current one highlighted. */

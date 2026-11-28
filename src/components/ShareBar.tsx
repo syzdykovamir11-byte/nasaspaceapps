@@ -7,7 +7,7 @@ import styles from "./ShareBar.module.css";
 const T = copy(
   {
     title: "For your agronomist",
-    lead: "One page with this place, the season, the sowing check, the rotations and the sources.",
+    lead: "One page for your agronomist: the place, the season, sowing dates, crop rotations, what this tool does not know, and the sources. Print it or send a link.",
     print: "Print or save as PDF",
     copyLink: "Copy link",
     copied: "Link copied. It opens this place, season and rotation.",
@@ -15,7 +15,7 @@ const T = copy(
   },
   {
     title: "Для агронома",
-    lead: "Одна страница: это место, сезон, проверка сроков сева, севообороты и источники.",
+    lead: "Одна страница для агронома: место, сезон, сроки сева, севооборот, чего этот инструмент не знает, и источники. Распечатайте или отправьте ссылку.",
     print: "Печать или PDF",
     copyLink: "Скопировать ссылку",
     copied: "Ссылка скопирована. Она открывает это место, сезон и севооборот.",

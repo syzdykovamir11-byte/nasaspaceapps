@@ -67,3 +67,7 @@
 .actionsNow { margin-top: var(--space-4); }
 .actionsTitle { margin: 0 0 var(--space-1); font-size: var(--step-1); }
 .actionsNow .bodyList { color: var(--text); }
+
+/* ---------- Season headline: one short line per threat with its level icon ---------- */
+.headlineList { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-1); }
+.headlineItem { display: flex; align-items: center; gap: var(--space-2); font-size: var(--step-0); font-weight: 600; line-height: 1.35; }

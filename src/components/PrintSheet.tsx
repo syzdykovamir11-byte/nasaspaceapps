@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy } from "@/lib/crops/frostDates";
 import { buildOptions, type RotationOption } from "@/lib/crops/rotation";
-import { CROP_BY_ID } from "@/lib/crops/crops";
+import { CROP_BY_ID, SOURCES } from "@/lib/crops/crops";
 import { formatWindow } from "@/lib/indices/format";
 import type { SeasonSummary } from "@/lib/indices/threats";
 import { cellSizeKm } from "@/lib/power/grid";
@@ -16,6 +16,20 @@ import type { RotationInput } from "./RotationSection";
 import { resolveSowing, type SowingInput } from "./SowingCheck";
 import styles from "./PrintSheet.module.css";
 
+/** Dates and names for the sources list, all read from the series and SOURCES, already formatted. */
+interface SourceDates {
+  start: string;
+  end: string;
+  downloaded: string;
+  models: string;
+  /** Download date of the soil moisture when it differs from the weather download, else null. */
+  soilDownloaded: string | null;
+  soil: boolean;
+  live: string | null;
+  fao: string;
+  sask: string;
+}
+
 const T = copy(
   {
     title: "Field Tracker: notes for your agronomist",
@@ -24,7 +38,7 @@ const T = copy(
     afterYear: "after 31 Dec",
     about: (d: string) => `about ${d}`,
     printed: (d: string, through: string) => `Printed ${d}. Weather data through ${through}.`,
-    area: (ns: number, ew: number) => `Weather is the average over about ${ns} × ${ew} km around this point (NASA POWER grid cell), not this field alone.`,
+    area: (ns: number, ew: number) => `Weather is the average over an area of about ${ns} × ${ew} km around this point (NASA POWER), not this field alone.`,
     season: (win: string, year: number) => `Season ${win} ${year}`,
     colRow: "What",
     colValue: "This season",
@@ -49,15 +63,15 @@ const T = copy(
     limitsTitle: "What this tool does not know",
     limits: [
       "Your field itself: no soil test, no yield, no pests, no prices.",
-      "Weather is a model estimate (NASA POWER, MERRA-2) over a wide area, not a station in your field.",
+      "Weather is a NASA computer estimate for a wide area around the point, not a weather station in your field.",
       "“Unusual” means unusual for this place, not that crops were damaged.",
       "Past years are counted; nothing here is a forecast.",
     ],
     sourcesTitle: "Sources",
-    sources: [
-      "NASA POWER Daily API: T2M_MIN, PRECTOTCORR, GWETROOT (power.larc.nasa.gov).",
-      "FAO Crop Water Information: total growing period and water need (guide values).",
-      "Government of Saskatchewan: nitrogen fixation by pulse crops.",
+    sources: (s: SourceDates): string[] => [
+      `NASA POWER (power.larc.nasa.gov), a NASA computer estimate for the area around the point (model data: ${s.models}): daily minimum temperature and rainfall (T2M_MIN, PRECTOTCORR)${s.soil ? ", root-zone soil moisture (GWETROOT)" : ""}, ${s.start} to ${s.end}. Downloaded ${s.downloaded}${s.soilDownloaded ? ` (soil moisture ${s.soilDownloaded})` : ""}${s.live ? `; the latest days fetched ${s.live}` : ""}.`,
+      `FAO Crop Water Information: how many days crops grow and how much water they need (guide values), checked ${s.fao}.`,
+      `Government of Saskatchewan: nitrogen that legumes and pulse crops can add to the soil, checked ${s.sask}.`,
     ],
     link: "Open this view again:",
   },
@@ -68,7 +82,7 @@ const T = copy(
     afterYear: "позже 31 декабря",
     about: (d: string) => `примерно ${d}`,
     printed: (d: string, through: string) => `Распечатано ${d}. Данные о погоде по ${through}.`,
-    area: (ns: number, ew: number) => `Погода — среднее по округе примерно ${ns} × ${ew} км вокруг точки (ячейка сетки NASA POWER), а не только это поле.`,
+    area: (ns: number, ew: number) => `Погода — среднее по округе примерно ${ns} × ${ew} км вокруг точки (NASA POWER), а не только по этому полю.`,
     season: (win: string, year: number) => `Сезон ${win} ${year}`,
     colRow: "Что",
     colValue: "Этот сезон",
@@ -93,15 +107,15 @@ const T = copy(
     limitsTitle: "Чего этот инструмент не знает",
     limits: [
       "Самого вашего поля: нет анализа почвы, урожайности, вредителей, цен.",
-      "Погода — модельная оценка (NASA POWER, MERRA-2) по большой территории, а не метеостанция на вашем поле.",
+      "Погода — расчёт NASA для большой территории вокруг точки, а не метеостанция на вашем поле.",
       "«Необычно» значит необычно для этого места, а не что посевы пострадали.",
       "Считаются прошлые годы; здесь нет прогноза.",
     ],
     sourcesTitle: "Источники",
-    sources: [
-      "NASA POWER Daily API: T2M_MIN, PRECTOTCORR, GWETROOT (power.larc.nasa.gov).",
-      "FAO Crop Water Information: длительность вегетации и потребность в воде (справочные значения).",
-      "Правительство Саскачевана: фиксация азота зернобобовыми.",
+    sources: (s: SourceDates) => [
+      `NASA POWER (power.larc.nasa.gov), расчёт NASA для округи вокруг точки (данные моделей: ${s.models}): минимальная температура и осадки по дням (T2M_MIN, PRECTOTCORR)${s.soil ? ", влажность почвы у корней (GWETROOT)" : ""}, с ${s.start} по ${s.end}. Загружено ${s.downloaded}${s.soilDownloaded ? ` (влажность почвы — ${s.soilDownloaded})` : ""}${s.live ? `; последние дни подгружены ${s.live}` : ""}.`,
+      `FAO Crop Water Information (продовольственная организация ООН): сколько дней растут культуры и сколько воды им нужно (справочные значения), проверено ${s.fao}.`,
+      `Правительство Саскачевана: азот, который бобовые и зернобобовые могут добавить в почву, проверено ${s.sask}.`,
     ],
     link: "Открыть этот вид снова:",
   },
@@ -133,6 +147,19 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
   // The farmer's local calendar date (toISOString would give the UTC date, a day off around midnight in Kazakhstan).
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const isoDate = (s: string) => fullDate(lang, s.slice(0, 10));
+  const sources = t.sources({
+    start: isoDate(series.start),
+    end: isoDate(series.end),
+    downloaded: isoDate(series.source.downloaded),
+    models: series.source.sources.filter((x) => x !== "POWER").join(", ") || "POWER",
+    soil: !!series.soil,
+    soilDownloaded:
+      series.soil && series.soilSource && series.soilSource.downloaded !== series.source.downloaded ? isoDate(series.soilSource.downloaded) : null,
+    live: series.liveUpdate ? isoDate(series.liveUpdate.downloaded) : null,
+    fao: isoDate(SOURCES.C1.read),
+    sask: [...new Set([SOURCES.C3.read, SOURCES.C4.read])].map(isoDate).join(", "),
+  });
 
   return (
     <div className={`${styles.sheet} print-only`}>
@@ -217,7 +244,7 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
 
       <h2>{t.sourcesTitle}</h2>
       <ul>
-        {t.sources.map((a) => (
+        {sources.map((a) => (
           <li key={a}>{a}</li>
         ))}
       </ul>

@@ -23,10 +23,10 @@ import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, latestImageryDate, typ
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
 import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
-import { ActionsNow, LEVEL_WORD, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
+import { ActionsNow, LEVEL_WORD, SeasonHeadlineList, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
-import { copy, currentLang, useLang } from "@/lib/i18n/lang";
+import { copy, useLang } from "@/lib/i18n/lang";
 import { fullDate, placeLabel, placeRegion, plural } from "@/lib/i18n/format";
 import { smoothPage, smoothWheel } from "@/lib/smoothScroll";
 import { LandCondition, LandSources } from "@/components/LandCondition";
@@ -41,8 +41,8 @@ const T = copy(
     loadingMap: "Loading map…",
     mapUnavailable: "Map unavailable",
     yourField: "Your field",
-    crosses: "The outline crosses itself. Tap the corners in order around the field, or undo the last corners.",
-    tooSmall: "The outline is too small to be a field. Spread the corners further apart.",
+    crosses: "The lines cross. Tap the corners in order around the field, or undo the last ones.",
+    tooSmall: "This is too small for a field. Put the corners further apart.",
     loadingPower: "Loading NASA POWER data…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Season ${year}${latest ? " (latest)" : ""} for ${place}. ${parts}`,
     chooseLocation: "Where is your field?",
@@ -50,7 +50,7 @@ const T = copy(
     noPlaces: "No places available.",
     trySaved: "Choose the town nearest to you, or draw your field on the map.",
     mapView: "Map view",
-    imageryFallback: "Satellite imagery could not be loaded (it needs the internet), so the map is shown. The demo places work offline.",
+    imageryFallback: "Satellite pictures need the internet, so the plain map is shown. The towns in the list work without the internet.",
     prevSeason: "Previous season",
     nextSeason: "Next season",
     season: "Season",
@@ -64,20 +64,27 @@ const T = copy(
     stepsTitle: "Three steps",
     notEnough: "There are not enough complete seasons in the data for this place to compare.",
     pastSeason: " · Past season",
-    areaNote: (ns: number, ew: number) =>
-      `This is the average weather over about ${ns} × ${ew} km around the point, not your field alone. Each row compares this season with every season here since 1981.`,
-    sourceLine: (win: string, year: number, through: string) => `NASA POWER · ${win} ${year} · area average · data through ${through}`,
+    areaNote: (since: number) =>
+      `Weather for the area around the point, not only your field. Compared with every season here since ${since}.`,
+    sourceLine: (through: string) => `Source: NASA POWER (a NASA calculation for the area), data through ${through}`,
     seasonEnded: " · Season over",
-    seasonSoFar: " · Season in progress",
+    seasonSoFar: (through: string) => ` · Season in progress: counted to ${through}, numbers may still change`,
     compareCrops: "Compare crop rotations",
     fieldHealth: "How this season went",
     monthly: "A usual year, month by month",
     noTypicalYear: "No complete calendar year in the data for this place, so there is no typical-year table.",
-    adviceSources: "Advice sources",
-    cropSources: "Crop data sources",
-    landSources: "Land condition sources",
-    read: "read",
-    limits: "Weather patterns alone cannot tell you whether crops were damaged.",
+    sourcesTitle: "Where the numbers come from",
+    sourcesIntro: "This page is for checking, by you or your agronomist.",
+    sourcesMain: (since: string | null) => [
+      `Weather and soil moisture: NASA POWER, a NASA calculation for the area around the point, day by day${since ? ` since ${since}` : ""}.`,
+      "Crops (how long they grow, how much water they need, nitrogen): the FAO guide (the UN food and agriculture organisation) and the Government of Saskatchewan.",
+      "Land condition: Kazakhstan's official national environment report (Ministry of Ecology) and UN land data (UNCCD).",
+    ],
+    adviceSources: "Where the tips come from",
+    cropSources: "Where the crop data comes from",
+    landSources: "Where the land figures come from",
+    read: "checked",
+    limits: "Weather alone cannot tell whether crops were damaged. Check the field yourself.",
     notKnow: "What this tool does not know",
     notKnowItems: (ns: number, ew: number) => [
       `Your field itself. Every number is the average over about ${ns} × ${ew} km around the point, so a hollow, a slope or a lake nearby is not seen.`,
@@ -96,7 +103,7 @@ const T = copy(
     exampleButton: "Choose my place",
     footer: "Use these results with local agricultural advice.",
     imagery: "Imagery",
-    zoomIn: "Zoom in (+ or scroll), then tap the corners",
+    zoomIn: "Zoom in (+), then tap the corners of your field",
     corners: (n: number) => `${n} ${plural("en", n, ["corner", "corners"])}`,
     finishField: "Finish field",
     undo: "Undo",
@@ -107,14 +114,15 @@ const T = copy(
     yourSeason: "Your season",
     chooseFirstCrops: "Choose a place or check your field first.",
     loadError: (what: "places" | "place") =>
-      `Could not load the saved data for ${what === "places" ? "the list of places" : "this place"}. Check your connection and try again.`,
+      `Could not load ${what === "places" ? "the list of towns" : "the weather for this place"}. Check the internet and try again.`,
+    more: "More",
   },
   {
     loadingMap: "Загрузка карты…",
     mapUnavailable: "Карта недоступна",
     yourField: "Ваше поле",
-    crosses: "Контур пересекает сам себя. Отмечайте углы по порядку вокруг поля или отмените последние углы.",
-    tooSmall: "Контур слишком мал для поля. Разнесите углы дальше друг от друга.",
+    crosses: "Линии пересекаются. Отмечайте углы по порядку вокруг поля или отмените последние.",
+    tooSmall: "Слишком маленький контур для поля. Поставьте углы дальше друг от друга.",
     loadingPower: "Загрузка данных NASA POWER…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Сезон ${year}${latest ? " (последний)" : ""}, ${place}. ${parts}`,
     chooseLocation: "Где ваше поле?",
@@ -122,7 +130,7 @@ const T = copy(
     noPlaces: "Нет доступных мест.",
     trySaved: "Выберите ближайший к вам город или нарисуйте своё поле на карте.",
     mapView: "Вид карты",
-    imageryFallback: "Не удалось загрузить спутниковые снимки (нужен интернет), поэтому показана карта. Демо-места работают без интернета.",
+    imageryFallback: "Для спутниковых снимков нужен интернет, поэтому показана обычная карта. Города из списка работают без интернета.",
     prevSeason: "Предыдущий сезон",
     nextSeason: "Следующий сезон",
     season: "Сезон",
@@ -136,20 +144,27 @@ const T = copy(
     stepsTitle: "Три шага",
     notEnough: "Для этого места в данных недостаточно полных сезонов для сравнения.",
     pastSeason: " · Прошлый сезон",
-    areaNote: (ns: number, ew: number) =>
-      `Это средняя погода по округе примерно ${ns} × ${ew} км вокруг точки, а не только на вашем поле. Каждая строка сравнивает этот сезон со всеми сезонами здесь с 1981 года.`,
-    sourceLine: (win: string, year: number, through: string) => `NASA POWER · ${win} ${year} · среднее по округе · данные по ${through}`,
+    areaNote: (since: number) =>
+      `Погода по округе вокруг точки, не только по вашему полю. Сравнение со всеми сезонами здесь с ${since} года.`,
+    sourceLine: (through: string) => `Источник: NASA POWER (расчёт NASA по округе), данные по ${through}`,
     seasonEnded: " · Сезон завершён",
-    seasonSoFar: " · Сезон идёт",
+    seasonSoFar: (through: string) => ` · Сезон идёт: посчитано по ${through}, цифры ещё могут измениться`,
     compareCrops: "Сравнить севообороты",
     fieldHealth: "Как прошёл этот сезон",
     monthly: "Обычный год по месяцам",
     noTypicalYear: "Для этого места в данных нет полного календарного года, поэтому таблицы типичного года нет.",
-    adviceSources: "Источники советов",
-    cropSources: "Источники данных о культурах",
-    landSources: "Источники данных о землях",
-    read: "прочитано",
-    limits: "По одной только погоде нельзя сказать, пострадали ли посевы.",
+    sourcesTitle: "Откуда берутся цифры",
+    sourcesIntro: "Эта страница для проверки — вам или вашему агроному.",
+    sourcesMain: (since: string | null) => [
+      `Погода и влажность почвы: NASA POWER — расчёт NASA по округе вокруг точки, по дням${since ? ` с ${since}` : ""}.`,
+      "Культуры (сколько растут, сколько воды нужно, азот): справочник FAO (продовольственная организация ООН) и правительство Саскачевана.",
+      "Состояние земель: официальный национальный доклад об окружающей среде Казахстана (Министерство экологии) и данные ООН о землях (UNCCD).",
+    ],
+    adviceSources: "Откуда советы",
+    cropSources: "Откуда данные о культурах",
+    landSources: "Откуда цифры о землях",
+    read: "проверено",
+    limits: "Одна погода не скажет, пострадали ли посевы. Проверьте поле сами.",
     notKnow: "Чего этот инструмент не знает",
     notKnowItems: (ns: number, ew: number) => [
       `Самого вашего поля. Каждое число — среднее по округе примерно ${ns} × ${ew} км вокруг точки, поэтому низина, склон или озеро рядом не видны.`,
@@ -168,7 +183,7 @@ const T = copy(
     exampleButton: "Выбрать своё место",
     footer: "Используйте эти результаты вместе с советами местных агрономов.",
     imagery: "Снимки",
-    zoomIn: "Приблизьте карту (+ или колесо мыши), затем отметьте углы",
+    zoomIn: "Приблизьте карту (+), затем отметьте углы поля",
     corners: (n: number) => `${n} ${plural("ru", n, ["угол", "угла", "углов"])}`,
     finishField: "Готово",
     undo: "Отменить",
@@ -179,7 +194,8 @@ const T = copy(
     yourSeason: "Ваш сезон",
     chooseFirstCrops: "Сначала выберите место или проверьте своё поле.",
     loadError: (what: "places" | "place") =>
-      `Не удалось загрузить сохранённые данные ${what === "places" ? "списка мест" : "этого места"}. Проверьте подключение и попробуйте снова.`,
+      `Не удалось загрузить ${what === "places" ? "список городов" : "погоду для этого места"}. Проверьте интернет и попробуйте снова.`,
+    more: "Подробнее",
   },
 );
 
@@ -209,6 +225,9 @@ export default function Home() {
   // True while the satellite view was chosen automatically at start (not by the farmer).
   const [autoImagery, setAutoImagery] = useState(false);
   const [imageryFallbackNote, setImageryFallbackNote] = useState(false);
+  // True after "Show the 15 July image" (winter): the imagery uses mid-July instead of the newest date.
+  // Reset when the farmer changes the view or the place.
+  const [summerImagery, setSummerImagery] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [draft, setDraft] = useState<LatLon[]>([]);
   const [field, setField] = useState<{ ring: LatLon[] | null; center: LatLon; areaHa: number | null } | null>(null);
@@ -303,7 +322,7 @@ export default function Home() {
         setUrlRead(true);
       })
       .catch((e: unknown) => {
-        if (!ac.signal.aborted) setPoints({ state: "error", message: errorText(e, "places", currentLang()) });
+        if (!ac.signal.aborted) setPoints({ state: "error", message: errorDetail(e) });
       });
     return () => {
       ac.abort();
@@ -333,7 +352,7 @@ export default function Home() {
         });
       })
       .catch((e: unknown) => {
-        if (!ac.signal.aborted) setLoaded({ key: loadKey, result: { state: "error", message: errorText(e, "place", currentLang()) } });
+        if (!ac.signal.aborted) setLoaded({ key: loadKey, result: { state: "error", message: errorDetail(e) } });
       });
     return () => ac.abort();
     // `field` is read only for its centre, which is part of loadKey; depending on the whole object would
@@ -392,7 +411,7 @@ export default function Home() {
   const showLatest = !summary || summary.year === latestYear;
   const imagery = viewMode === "map" ? null : (() => {
     const layer = GIBS_LAYERS[viewMode];
-    const d = showLatest ? { date: latestImageryDate(layer), fellBack: false } : imageryDate(layer, imageryYear);
+    const d = showLatest && !summerImagery ? { date: latestImageryDate(layer), fellBack: false } : imageryDate(layer, imageryYear);
     // Satellite view: sharper 30 m HLS tiles stacked on top when zoomed in to field scale.
     const detail = viewMode === "satellite" ? hlsStack(d.date).map((h) => h.url) : [];
     return { layer, ...d, url: gibsTileUrl(layer, d.date), detail };
@@ -487,6 +506,7 @@ export default function Home() {
   function changeLocation() {
     setSelected(null);
     setExample(false);
+    setSummerImagery(false);
     setSeasonYear(null);
     setTab("season");
     focusPlaces();
@@ -507,6 +527,7 @@ export default function Home() {
   function choose(id: string) {
     setSelected(id);
     setExample(false);
+    setSummerImagery(false);
     setTab("season");
     // A new place starts at its latest season, so a past year never sticks silently.
     setSeasonYear(null);
@@ -546,7 +567,11 @@ export default function Home() {
       )}
       {points.state === "error" && (
         <div role="alert" className={styles.error}>
-          <p>{points.message}</p>
+          <p>{t.loadError("places")}</p>
+          <details className={styles.errorMore}>
+            <summary>{t.more}</summary>
+            <p>{points.message}</p>
+          </details>
           <button type="button" className={styles.retry} onClick={() => setPointsAttempt((n) => n + 1)}>
             {t.tryAgain}
           </button>
@@ -599,6 +624,7 @@ export default function Home() {
           setImageryError(null);
           setAutoImagery(false);
           setImageryFallbackNote(false);
+          setSummerImagery(false);
         }}
       />
       {imageryFallbackNote && viewMode === "map" && (
@@ -614,6 +640,7 @@ export default function Home() {
           seasonYear={imageryYear}
           lat={field?.center[0] ?? readyData?.lat ?? 53}
           error={imageryError === imagery.url}
+          onShowSummer={() => setSummerImagery(true)}
         />
       )}
     </section>
@@ -703,8 +730,12 @@ export default function Home() {
         <div role="alert" className={styles.error}>
           <p>
             {selectedPoint ? `${placeLabel(lang, selectedPoint.id, selectedPoint.label)}: ` : ""}
-            {series.message}
+            {t.loadError("place")}
           </p>
+          <details className={styles.errorMore}>
+            <summary>{t.more}</summary>
+            <p>{series.message}</p>
+          </details>
           <button type="button" className={styles.retry} onClick={() => setSeriesAttempt((n) => n + 1)}>
             {t.tryAgain}
           </button>
@@ -720,17 +751,15 @@ export default function Home() {
               ? t.pastSeason
               : series.data.end > `${summary.year}-${String(summary.window.endMonth).padStart(2, "0")}-${String(summary.window.endDay).padStart(2, "0")}`
                 ? t.seasonEnded
-                : t.seasonSoFar}
+                : t.seasonSoFar(fullDate(lang, series.data.end))}
           </p>
-          <p className={styles.headline}>{seasonHeadline(lang, summary.threats)}</p>
-          <p className={styles.areaNote}>
-            {t.areaNote(Math.round(cell.northSouth), Math.round(cell.eastWest))}
-          </p>
+          <SeasonHeadlineList threats={summary.threats} />
+          <p className={styles.areaNote}>{t.areaNote(summary.years[0]!)}</p>
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
             {t.compareCrops}
           </button>
           <h3 className={styles.healthTitle}>{t.fieldHealth}</h3>
-          <p className={styles.sourceLine}>{t.sourceLine(formatWindow(summary.window, lang), summary.year, fullDate(lang, series.data.end))}</p>
+          <p className={styles.sourceLine}>{t.sourceLine(fullDate(lang, series.data.end))}</p>
           <ul className={threatStyles.rows}>
             {summary.threats.map((th) => (
               <ThreatItem
@@ -904,6 +933,15 @@ export default function Home() {
           )}
         </div>
         <div role="tabpanel" tabIndex={0} id="results-panel-data" aria-labelledby="results-tab-data" hidden={tab !== "data"}>
+          <div className={styles.sourcesIntro}>
+            <h2 className={styles.healthTitle}>{t.sourcesTitle}</h2>
+            <p>{t.sourcesIntro}</p>
+            <ul>
+              {t.sourcesMain(readyData ? fullDate(lang, readyData.start) : null).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
           <details className={styles.more}>
             <summary>{t.adviceSources}</summary>
             <ul className={styles.sources}>
@@ -913,7 +951,7 @@ export default function Home() {
                   <a href={ACTION_SOURCES[tag].url} target="_blank" rel="noreferrer">
                     {ACTION_SOURCES[tag].title}
                   </a>
-                  , {t.read} <span className={styles.nowrap}>{ACTION_SOURCES[tag].read}</span>.
+                  , {t.read} <span className={styles.nowrap}>{fullDate(lang, ACTION_SOURCES[tag].read)}</span>.
                 </li>
               ))}
             </ul>
@@ -927,7 +965,7 @@ export default function Home() {
                   <a href={CROP_SOURCES[tag].url} target="_blank" rel="noreferrer">
                     {CROP_SOURCES[tag].title}
                   </a>
-                  , {t.read} <span className={styles.nowrap}>{CROP_SOURCES[tag].read}</span>.
+                  , {t.read} <span className={styles.nowrap}>{fullDate(lang, CROP_SOURCES[tag].read)}</span>.
                 </li>
               ))}
             </ul>
@@ -954,10 +992,9 @@ export default function Home() {
 }
 
 /**
- * Message for a failed load. English keeps the specific message from the loader when it is one of ours
- * ("Could not …", "The …"); Russian always gets the plain translated sentence.
+ * Technical message of a failed load, kept for the closed "More" under the plain sentence (loadError), so the
+ * farmer reads plain words and an agronomist or developer can still see what went wrong.
  */
-function errorText(e: unknown, what: "places" | "place", lang: "en" | "ru"): string {
-  if (lang === "en" && e instanceof Error && (e.message.startsWith("Could not") || e.message.startsWith("The "))) return e.message;
-  return T[lang].loadError(what);
+function errorDetail(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
 }

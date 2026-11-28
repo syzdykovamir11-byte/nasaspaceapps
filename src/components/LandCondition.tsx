@@ -1,35 +1,58 @@
 "use client";
 
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
-import { LOCALE } from "@/lib/i18n/format";
-import { erodedArableShare, KZ_DEGRADED_SHARE_2019, LAND_SOURCES, PLACE_REGION, REGION_LAND, type LandSourceTag } from "@/lib/land/kz";
+import { fullDate, LOCALE } from "@/lib/i18n/format";
+import { erodedArableShare, KZ_DEGRADED_SHARE_2019, LAND_SOURCES, PLACE_REGION, REGION_LAND, type LandSourceTag, type RegionId } from "@/lib/land/kz";
 import styles from "./ThreatCard.module.css";
 
 const num = (lang: Lang, v: number) => v.toLocaleString(LOCALE[lang], { maximumFractionDigits: 2 });
 
+/** Region name as it reads inside the title ("Land in …" / «Земли …»: Russian needs the genitive). Display only. */
+const REGION_TITLE: Record<RegionId, { en: string; ru: string }> = {
+  akmola: { en: "Akmola region", ru: "Акмолинской области" },
+  kostanay: { en: "Kostanay region", ru: "Костанайской области" },
+  "north-kazakhstan": { en: "North Kazakhstan region", ru: "Северо-Казахстанской области" },
+};
+
 const T = copy(
   {
-    title: (region: string) => `Land condition: ${region}`,
-    official: "Official data",
+    title: (region: string) => `Land in ${region}`,
+    leadShare: (share: string) => `About ${share}% of the region's arable land has erosion`,
+    leadHa: (eroded: string) => `${eroded} thousand ha of the region's arable land has erosion`,
+    asOfCalc: "we calculated it from official data as of 1 November 2022",
+    asOf: "official data as of 1 November 2022",
+    notYours: "This is not about your field.",
+    more: "More",
+    official: "Official data: Ministry of Ecology's national environment report, as of 1 November 2022.",
     arable: (eroded: string, share: string | null, arable: string | null) =>
-      `Eroded arable land: ${eroded} thousand ha${share && arable ? ` (about ${share}% of ${arable} thousand ha of arable land; our calculation)` : ""}.`,
-    degree: (slight: string, strong: string) => `Mostly slight: ${slight} thousand ha slightly eroded, ${strong} medium and strongly eroded.`,
-    farmland: (all: string, water: string, wind: string) => `All eroded farmland: ${all} thousand ha (by water ${water}, by wind ${wind}).`,
-    national: (pct: string) => `Kazakhstan as a whole: ${pct}% of land degraded (2019).`,
-    note: "As of 1 November 2022. Region-wide totals from the Ministry of Ecology's national environment report; they do not describe your own field.",
-    noRegion: "Official land figures are shown for the four demo places (Akmola, Kostanay and North Kazakhstan regions).",
+      `Arable land with erosion: ${eroded} thousand ha${share && arable ? `, about ${share}% of all arable land in the region (${arable} thousand ha; we calculated the percentage)` : ""}.`,
+    degree: (slight: string, strong: string) => `Mostly slight: ${slight} thousand ha slight, ${strong} thousand ha medium and strong.`,
+    farmland: (all: string, water: string, wind: string) =>
+      `All farmland with erosion: ${all} thousand ha (washed away by water ${water}, blown away by wind ${wind}).`,
+    national: (pct: string) => `For comparison, all of Kazakhstan: ${pct}% of land degraded (2019).`,
+    note: "These are totals for the whole region; they do not describe your own field.",
+    noRegion:
+      "Official land figures exist only for the regions of the saved towns, not for a field you draw on the map. Pick one of the saved towns to see them.",
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
   },
   {
-    title: (region: string) => `Состояние земель: ${region}`,
-    official: "Официальные данные",
+    title: (region: string) => `Земли ${region}`,
+    leadShare: (share: string) => `Около ${share}% пашни области затронуто эрозией`,
+    leadHa: (eroded: string) => `${eroded} тыс. га пашни области затронуто эрозией`,
+    asOfCalc: "посчитано нами по официальным данным на 1 ноября 2022 г.",
+    asOf: "официальные данные на 1 ноября 2022 г.",
+    notYours: "Это не описание вашего поля.",
+    more: "Подробнее",
+    official: "Официальные данные: национальный доклад Минэкологии, на 1 ноября 2022 г.",
     arable: (eroded: string, share: string | null, arable: string | null) =>
-      `Эродированная пашня: ${eroded} тыс. га${share && arable ? ` (около ${share}% от ${arable} тыс. га пашни; наш расчёт)` : ""}.`,
-    degree: (slight: string, strong: string) => `В основном слабо: ${slight} тыс. га слабоэродированной, ${strong} средне- и сильноэродированной.`,
-    farmland: (all: string, water: string, wind: string) => `Всего эродированных с/х угодий: ${all} тыс. га (водная эрозия ${water}, ветровая ${wind}).`,
-    national: (pct: string) => `По Казахстану в целом: ${pct}% земель деградировано (2019).`,
-    note: "На 1 ноября 2022 года. Итоги по области из национального доклада Минэкологии; они не описывают ваше поле.",
-    noRegion: "Официальные данные о землях показаны для четырёх демо-мест (Акмолинская, Костанайская и Северо-Казахстанская области).",
+      `Пашня с эрозией: ${eroded} тыс. га${share && arable ? `, около ${share}% всей пашни области (${arable} тыс. га; процент посчитали мы)` : ""}.`,
+    degree: (slight: string, strong: string) => `В основном слабая: ${slight} тыс. га слабая, ${strong} тыс. га средняя и сильная.`,
+    farmland: (all: string, water: string, wind: string) =>
+      `Все с/х угодья с эрозией: ${all} тыс. га (смыв водой ${water}, выдувание ветром ${wind}).`,
+    national: (pct: string) => `Для сравнения, весь Казахстан: ${pct}% земель деградировано (2019).`,
+    note: "Это итоги по всей области; они не описывают ваше поле.",
+    noRegion:
+      "Официальные данные о землях есть только для областей сохранённых городов, а не для поля, нарисованного на карте. Выберите один из сохранённых городов, чтобы их увидеть.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
 );
@@ -44,7 +67,7 @@ function Src({ tag }: { tag: LandSourceTag }) {
   );
 }
 
-/** Official land-condition figures for the region of the chosen place, with sources. */
+/** Official land-condition figures for the region of the chosen place: one plain line, the rest under "More". */
 export function LandCondition({ placeId }: { placeId: string }) {
   const lang = useLang();
   const t = T[lang];
@@ -62,24 +85,32 @@ export function LandCondition({ placeId }: { placeId: string }) {
   return (
     <section className={styles.actionsNow} aria-labelledby="land-condition">
       <h3 id="land-condition" className={styles.actionsTitle}>
-        {t.title(lang === "ru" ? r.nameRu : r.name)}
+        {t.title(REGION_TITLE[regionId][lang])}
       </h3>
-      <p className={styles.provenance}>{t.official}</p>
-      <ul className={styles.bodyList}>
-        <li>
-          {t.arable(n(r.erodedArable), share === null ? null : n(share), r.arable === null ? null : n(r.arable))} <Src tag="L1" />
-        </li>
-        <li>
-          {t.degree(n(r.erodedArableSlight), n(r.erodedArableStrong))} <Src tag="L1" />
-        </li>
-        <li>
-          {t.farmland(n(r.erodedAgri), n(r.erodedAgriWater), n(r.erodedAgriWind))} <Src tag="L1" />
-        </li>
-        <li>
-          {t.national(n(KZ_DEGRADED_SHARE_2019))} <Src tag="L2" />
-        </li>
-      </ul>
-      <p className={styles.compare}>{t.note}</p>
+      <p className={styles.compare}>
+        {share === null ? t.leadHa(n(r.erodedArable)) : t.leadShare(n(share))} ({share === null ? t.asOf : t.asOfCalc}{" "}
+        <Src tag="L1" />
+        ). {t.notYours}
+      </p>
+      <details className={styles.details}>
+        <summary>{t.more}</summary>
+        <p>{t.official}</p>
+        <ul>
+          <li>
+            {t.arable(n(r.erodedArable), share === null ? null : n(share), r.arable === null ? null : n(r.arable))} <Src tag="L1" />
+          </li>
+          <li>
+            {t.degree(n(r.erodedArableSlight), n(r.erodedArableStrong))} <Src tag="L1" />
+          </li>
+          <li>
+            {t.farmland(n(r.erodedAgri), n(r.erodedAgriWater), n(r.erodedAgriWind))} <Src tag="L1" />
+          </li>
+          <li>
+            {t.national(n(KZ_DEGRADED_SHARE_2019))} <Src tag="L2" />
+          </li>
+        </ul>
+        <p>{t.note}</p>
+      </details>
     </section>
   );
 }
@@ -97,7 +128,7 @@ export function LandSources({ readLabel }: { readLabel: string }) {
             <a href={s.url} target="_blank" rel="noreferrer">
               {lang === "ru" ? s.titleRu : s.title}
             </a>
-            , {s.publisher}, {readLabel} {s.read}.
+            , {s.publisher}, {readLabel} {fullDate(lang, s.read)}.
             {tag === "L3" &&
               (lang === "ru"
                 ? " Только для справки: значения повторяются годами, по Костанайской области необъяснимый скачок в 2023 году, а данные 2025 года — из нового частичного обследования; в результатах не используются."
