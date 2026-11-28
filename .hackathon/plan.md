@@ -115,6 +115,65 @@ typecheck, lint, tests; run the app, check all 5 at desktop and phone width in E
 ### Out of scope
 New datasets, heat/rain cards, accounts, push notifications.
 
+## 2026-11-28 (b): very simple for a beginner farmer, technical detail behind "Подробнее" (draft, waiting for approval)
+
+Origin: a user test ("what a beginner sees and where they stumble") plus the user's request: remove complex information from the default view, make everything plain, hide the complex details inside the cards, and keep the AI summary exactly where it is. Inputs: an idea-killer review of the 17 test items (claims re-checked against the code by 3 skeptics, all held), then a per-screen inventory of every hard default-visible string (4 readers + 4 critics). Work on branch `field-tracker-live`; do not merge to `main` until the demo path is checked (origin/main = this branch's commit, and production redeploys from main).
+
+### Rules for every change
+- One rule per screen: **answer first in plain words, then "Подробнее" (closed `<details>`)** with the numbers' method, variable names (T2M_MIN, GWETROOT, MERRA-2, ETCCDI, CDD/FD), grid size, percent cut-offs and source tags in full.
+- Every number that stays visible keeps unit + source + date (a short line like "Источник: NASA POWER, данные по {date}" is enough). Dates and values are always rendered from computed data, never typed in.
+- No new claims: no "safe", "will", "ripens", "almost always". Use "в 9 годах из 10", "хватает дней без заморозков", "может добавить азот".
+- Level words Normal / Watch / Unusual (Норма / Внимание / Необычно) stay (brief). No emoji. Icon + word stays, so colour is not the only signal.
+- **AI summary (RotationSummary): no change of position or behaviour.** Its input `OPTION_TITLE` in `format.ts` stays unchanged; new plain option titles go into a display-only map so `buildFacts` sends the same facts.
+- EN and RU copy changed together (typed copy keeps a missing key a build error).
+
+### 1. First screen: never empty
+- Open on the cached Kostanay result when there is no `?place`, `?lat/lon` in the URL. A banner that stays visible while it is the example: "Это пример: Костанай. Выберите ближайший город или нарисуйте своё поле." Do not write `place=kostanay` to the share link while it is only the example. Works offline (cached data).
+- Header line: "Посмотрите, как погода в вашей округе в этом сезоне отличается от всех сезонов с 1981 года, и сравните культуры перед посевом." Picker heading "Где ваше поле?", hint "Выберите ближайший город или нарисуйте своё поле на карте."
+- Language: RU when the browser language is ru/kk and nothing is saved; otherwise EN (judges). A saved choice still wins. Files: `src/lib/i18n/boot.ts`, `lang.ts`.
+
+### 2. Season tab
+- Top: the one-line headline becomes 3 short lines with the level icon: «Дольше всего без дождя: не хуже обычного» / «Дни с заморозком: хуже обычного» / «Влажность почвы: намного хуже обычного». "Model estimate" leaves the headline (stays in the soil row). A single-string variant stays for the screen-reader status and the print sheet.
+- Area note shortened: «Погода по округе вокруг точки, не только по вашему полю. Сравнение со всеми сезонами с 1981 года.» (the km cell size moves to "Чего этот инструмент не знает" and "How we know").
+- Source line: «Источник: NASA POWER (расчёт NASA по округе), данные по {date}». Season window stays in the season line. "Season in progress" → «Сезон идёт: посчитано по {date}, цифры ещё могут измениться».
+- Rows: plain descriptions (drop "(under 1 mm a day)", "on average over the season"); RU dry title «Дольше всего без дождя». Soil value «0,42 из 1 (0 — сухая, 1 — полностью насыщена водой), оценка» — only the two true endpoints, no invented dry/normal/wet cut-offs.
+- Inside an opened row: «В 29 из 45 прошлых сезонов (1981–2025) период без дождя был таким же или длиннее. Обычно около 14 дней (от 6 до 31).» Rank wording moves into "Подробнее"; "usually" = median, defined there. Frost dates: «Последний весенний заморозок: обычно около {med}; в 9 годах из 10 — не позже {p9}.»
+- "What you can do": drop the intro line; fix the frost tip that says "dates below" (they are in the frost row above); show the dry/soil "keep stubble" tip once when both rows are worse. Plain wording keeps the FAO tag [A1]/[A2].
+- Land condition block: closed by default. Visible: title «Земли Костанайской области» + one line «Около {share}% пашни области затронуто эрозией (посчитано нами по официальным данным на 1 ноября 2022 г. [L1]). Это не описание вашего поля.» The 4 bullets and the national 2019 figure go under "Подробнее". Fix the "no region" text for drawn fields (only the 4 cities have region data).
+- Month table (already closed): «Заморозки: в скольких годах из 100 были, %», «Осадки: обычно за месяц, мм»; definitions stay in its note.
+- Limit stays visible: «Одна погода не скажет, пострадали ли посевы. Проверьте поле сами.»
+- Files: `src/app/page.tsx`, `src/components/ThreatCard.tsx`, `src/lib/indices/actions.ts`, `src/components/LandCondition.tsx`, `src/components/MonthStrip.tsx`.
+
+### 3. Crops tab (AI summary untouched)
+- When to sow: lead «Подвиньте ползунки: когда сеете и сколько растёт культура. Покажем, как часто в прошлые годы был заморозок.» Frost lines «Последний весенний заморозок: обычно до {med}. В 9 годах из 10 после {p9} заморозков уже не было.» Days hint keeps the word "shortest" and FAO: «Сейчас стоит {n} дней — самый короткий срок для «{crop}» по справочнику FAO. Поменяйте под свой сорт.» Result «{ok} из {total} лет: от посева до уборки заморозков не было ({period}, NASA POWER).»
+- Hidden under "Подробнее" there: the frost-year lists, the 2 m air / {ns}×{ew} km / light-frost text, T2M_MIN. One visible limit line: «По прошлым годам: это не прогноз и не оценка урожая. Погода по округе, а не точно по вашему полю.»
+- Rotation cards: chips «Хватает дней без заморозков: {n} из {total} лет» («не больше …» when a crop has no data), «Может добавить почве азот». Display titles: «Культура, которой чаще хватает дней без заморозков», «Не сеять родственные культуры подряд», «Добавить горох или другую бобовую». "Why": one plain reason visible; "our rule", mm ranges, the 25 mm "about the same" band and the irrigated-crops caveat go under "Подробнее" (the short "для поливных полей" stays next to the water verdict). Caption under the options stays visible as the source/date tag; spell out FAO once («справочник FAO, продовольственная организация ООН»).
+- Long "Days between frosts…" paragraph → one line «Заморозок — воздух ниже 0 °C по округе (NASA POWER). Многие культуры переносят лёгкий заморозок.»
+- Files: `src/components/SowingCheck.tsx`, `src/components/RotationSection.tsx` (not `format.ts` / `buildFacts`).
+
+### 4. Map and left panel
+- Layer names: «Карта / Снимок со спутника / Зелень растений». NDVI legend ends in words («Голая или сухая земля» … «Густая зелень»); numbers 0.1–1.0 and the NDVI name go under "Подробнее о снимке".
+- Imagery caption: «Снимок от {date} · NASA GIBS» (+ «собран из пролётов за 8 дней» for the greenness view). For past seasons add «середина июля, когда поля в росте». Nov–Mar: «Сейчас поля обычно голые или под снегом, снимок мало что покажет» + button «Показать снимок за 15 июля».
+- Wire up the copy that exists but is never shown (clouds/snow, pixel size from `metresPerPixelZ9(lat)`, seams, HLS 30 m, "where the weather comes from") as closed "Подробнее о снимке" / "Откуда берётся погода".
+- Drawing: numbered steps visible before pressing the button: «1. Приблизьте карту (+). 2. Нажимайте на углы поля по кругу (не меньше 3). 3. Нажмите «Готово».» Plain error texts. Field card «Ваше поле · 42 га»; coordinates under a closed «Центр поля». Zoom button tooltips in RU.
+- Errors: one plain sentence («Не удалось загрузить погоду для этого места. Проверьте интернет и попробуйте снова.»), the technical message under "Подробнее".
+- Files: `src/components/MapTools.tsx`, `src/components/PointMap.tsx`, `src/app/page.tsx`, `src/components/ShareBar.tsx`.
+
+### 5. Sources tab (detail allowed, start plain)
+- Plain intro at the top: «Откуда берутся цифры. Эта страница для проверки — вам или вашему агроному.» + 3 lines of main sources (NASA POWER — расчёт NASA по округе, с {series.start}; FAO; официальные данные о землях 2022).
+- List titles «Откуда советы / Откуда данные о культурах / Откуда цифры о землях» (ids src-A*/C*/L* unchanged). Panel keeps the name «Данные и метод», button «Показать подробности: данные, как считаем, ограничения». Date label «проверено 14 нояб. 2026» (from the `read` field).
+- Limits list in plainer words, nothing dropped (MERRA-2 kept in brackets). Print sheet: same plain source line, dates from existing fields, add the missing C3 date.
+- Files: `src/app/page.tsx`, `src/components/DataMethod.tsx`, `src/components/PrintSheet.tsx`.
+
+### Not doing (needs a separate OK)
+Village search by name (new non-NASA API, live call), "My location" (puts the farmer's coordinates in the share link), more cached places, renaming Normal/Watch/Unusual, moving the AI summary.
+
+### Checks
+typecheck, lint, tests (update copy-based tests; add one for the example-on-first-load not writing `place` to the URL); run the app: EN and RU, phone and desktop width, every "Подробнее" opens, print preview; data-validator on the headline/frost/soil wording; independent diff review (subagent sees only the diff); screenshots before/after. Tag `demo-safe` only after the demo path works.
+
+### Size
+About 13 files, copy-heavy, no new data, no new dependency. Roughly 4–6 hours in 3 commits: (1) first screen + language, (2) Season + Crops wording and disclosures, (3) map + Sources.
+
 ## 2026-11-25: Vercel deploys
 - Vercel (Hobby) blocks git-triggered deploys when the commit author is not the account owner. Commits signed "Field Tracker team" were BLOCKED, so production stayed on an old build.
 - Fix: this repo's git author is the owner's GitHub noreply address (set in the repo's local git config, not globally). Two blocked builds were redeployed by hand through Vercel before that.

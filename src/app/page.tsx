@@ -45,10 +45,10 @@ const T = copy(
     tooSmall: "The outline is too small to be a field. Spread the corners further apart.",
     loadingPower: "Loading NASA POWER data…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Season ${year}${latest ? " (latest)" : ""} for ${place}. ${parts}`,
-    chooseLocation: "Choose a location",
+    chooseLocation: "Where is your field?",
     tryAgain: "Try again",
     noPlaces: "No places available.",
-    trySaved: "Try a saved location, or draw your field.",
+    trySaved: "Choose the town nearest to you, or draw your field on the map.",
     mapView: "Map view",
     imageryFallback: "Satellite imagery could not be loaded (it needs the internet), so the map is shown. The demo places work offline.",
     prevSeason: "Previous season",
@@ -90,7 +90,10 @@ const T = copy(
     tabCrops: "Crops",
     tabSources: "Sources",
     placesAndMap: "Places and map settings",
-    lead: "Weather history for crop planning.",
+    lead: "See how this season's weather around you compares with every season since 1981, and compare crops before sowing.",
+    exampleTitle: (place: string) => `This is an example: ${place}.`,
+    exampleText: "Choose the town nearest to you, or draw your own field on the map.",
+    exampleButton: "Choose my place",
     footer: "Use these results with local agricultural advice.",
     imagery: "Imagery",
     zoomIn: "Zoom in (+ or scroll), then tap the corners",
@@ -114,10 +117,10 @@ const T = copy(
     tooSmall: "Контур слишком мал для поля. Разнесите углы дальше друг от друга.",
     loadingPower: "Загрузка данных NASA POWER…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Сезон ${year}${latest ? " (последний)" : ""}, ${place}. ${parts}`,
-    chooseLocation: "Выберите место",
+    chooseLocation: "Где ваше поле?",
     tryAgain: "Попробовать снова",
     noPlaces: "Нет доступных мест.",
-    trySaved: "Выберите сохранённое место или нарисуйте своё поле.",
+    trySaved: "Выберите ближайший к вам город или нарисуйте своё поле на карте.",
     mapView: "Вид карты",
     imageryFallback: "Не удалось загрузить спутниковые снимки (нужен интернет), поэтому показана карта. Демо-места работают без интернета.",
     prevSeason: "Предыдущий сезон",
@@ -159,7 +162,10 @@ const T = copy(
     tabCrops: "Культуры",
     tabSources: "Источники",
     placesAndMap: "Места и настройки карты",
-    lead: "История погоды для планирования посевов.",
+    lead: "Посмотрите, как погода в вашей округе в этом сезоне отличается от всех сезонов с 1981 года, и сравните культуры перед посевом.",
+    exampleTitle: (place: string) => `Это пример: ${place}.`,
+    exampleText: "Выберите ближайший к вам город или нарисуйте своё поле на карте.",
+    exampleButton: "Выбрать своё место",
     footer: "Используйте эти результаты вместе с советами местных агрономов.",
     imagery: "Снимки",
     zoomIn: "Приблизьте карту (+ или колесо мыши), затем отметьте углы",
@@ -183,6 +189,9 @@ const PointMap = dynamic(() => import("@/components/PointMap"), {
   loading: () => <div className={styles.mapPlaceholder}>…</div>,
 });
 
+/** Shown on first visit when the address names no place: cached data, so it works offline. */
+const EXAMPLE_PLACE = "kostanay";
+
 type Load<T> = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: T };
 
 
@@ -192,6 +201,8 @@ export default function Home() {
   const [points, setPoints] = useState<Load<DemoPoint[]>>({ state: "loading" });
   const [pointsAttempt, setPointsAttempt] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  // True while the place on screen is the start example (no place in the address yet), not the farmer's choice.
+  const [example, setExample] = useState(false);
   // Map view and the farmer's own field (drawn or typed). "field" in `selected` means that field.
   const [viewMode, setViewMode] = useState<ViewMode>("map");
   const [imageryError, setImageryError] = useState<string | null>(null);
@@ -282,6 +293,13 @@ export default function Home() {
           return q.get(k)?.trim() && Number.isInteger(n) && n >= lo && n <= hi ? n : null;
         };
         setSowing({ sow: int("sow", SOW_MIN, SOW_MAX), days: int("days", DAYS_MIN, DAYS_MAX) });
+        // No place in the address: never open on an empty screen. Show the cached Kostanay result as a labelled
+        // example (offline-safe) until the farmer picks a place.
+        const hasField = !place && q.get("lat")?.trim() && q.get("lon")?.trim();
+        if (!(place && data.some((p) => p.id === place)) && !hasField && data.some((p) => p.id === EXAMPLE_PLACE)) {
+          setSelected(EXAMPLE_PLACE);
+          setExample(true);
+        }
         setUrlRead(true);
       })
       .catch((e: unknown) => {
@@ -344,16 +362,16 @@ export default function Home() {
     if (selected === "field" && field) {
       q.set("lat", field.center[0].toFixed(4));
       q.set("lon", field.center[1].toFixed(4));
-    } else if (selected) q.set("place", selected);
+    } else if (selected && !example) q.set("place", selected);
     // Only a season that is actually shown: an unknown year from a link falls back to the latest and is dropped.
-    if (selected && seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
+    if (selected && !example && seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
     if (rotation.years.every((y) => y !== null)) q.set("rotation", rotation.years.join(","));
     if (rotation.priority !== "soil") q.set("priority", rotation.priority);
     if (sowing.sow !== null) q.set("sow", String(sowing.sow));
     if (sowing.days !== null) q.set("days", String(sowing.days));
     // Plain commas keep the link readable (?rotation=wheat,wheat,barley); they are allowed in a query string.
     return q.toString().replace(/%2C/g, ",");
-  }, [selected, field, seasonYear, summary?.year, rotation.years, rotation.priority, sowing]);
+  }, [selected, example, field, seasonYear, summary?.year, rotation.years, rotation.priority, sowing]);
   useEffect(() => {
     if (!urlRead) return;
     const path = `${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
@@ -468,8 +486,14 @@ export default function Home() {
   /** Clears the chosen place, brings the place list into view and briefly highlights it, so a new one can be picked. */
   function changeLocation() {
     setSelected(null);
+    setExample(false);
     setSeasonYear(null);
     setTab("season");
+    focusPlaces();
+  }
+
+  /** Brings the place list into view and briefly highlights it, without clearing what is shown. */
+  function focusPlaces() {
     const heading = document.getElementById("where");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     heading?.closest("aside")?.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
@@ -482,6 +506,7 @@ export default function Home() {
 
   function choose(id: string) {
     setSelected(id);
+    setExample(false);
     setTab("season");
     // A new place starts at its latest season, so a past year never sticks silently.
     setSeasonYear(null);
@@ -852,7 +877,12 @@ export default function Home() {
         <p className="sr-only" role="status">
           {status}
         </p>
-        {selectedPoint && (
+        {example && selectedPoint ? (
+          <div className={styles.exampleBanner} role="note">
+            <p><strong>{t.exampleTitle(placeLabel(lang, selectedPoint.id, selectedPoint.label))}</strong> {t.exampleText}</p>
+            <button type="button" className={styles.changeLocation} onClick={focusPlaces}>{t.exampleButton}</button>
+          </div>
+        ) : selectedPoint && (
           <button type="button" className={styles.changeLocation} onClick={changeLocation}>{t.changeLocation}</button>
         )}
         <Tabs tabs={TABS} active={tab} onChange={setTab} idPrefix="results" label={t.results} />

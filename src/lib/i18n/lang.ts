@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import type { Lang } from "./format";
 
-/** Interface language. English is the default; the choice is remembered in this browser (same pattern as the theme). */
+/** Interface language. English by default, Russian for a ru/kk browser (see boot.ts); a choice is remembered in this browser (same pattern as the theme). */
 export type { Lang };
 
 import { LANG_KEY } from "./boot";
