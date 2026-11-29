@@ -115,7 +115,9 @@ typecheck, lint, tests; run the app, check all 5 at desktop and phone width in E
 ### Out of scope
 New datasets, heat/rain cards, accounts, push notifications.
 
-## 2026-11-28 (b): very simple for a beginner farmer, technical detail behind "Подробнее" (draft, waiting for approval)
+## 2026-11-28 (b): very simple for a beginner farmer, technical detail behind "Подробнее"
+
+Status (29 Nov): approved and built on `field-tracker-live` (e0bb0bc, af305d6, d4c6d82), not merged to main. Checked in a browser (EN/RU, example mode, winter image, disclosures). Independent 4-lens review with adversarial verify: 12 confirmed findings fixed (main ones: autumn "9 of 10" method note, "usual" used for two measures, share/print offered in example mode). Not changed on purpose: the AI summary still uses the old option titles in its own text.
 
 Origin: a user test ("what a beginner sees and where they stumble") plus the user's request: remove complex information from the default view, make everything plain, hide the complex details inside the cards, and keep the AI summary exactly where it is. Inputs: an idea-killer review of the 17 test items (claims re-checked against the code by 3 skeptics, all held), then a per-screen inventory of every hard default-visible string (4 readers + 4 critics). Work on branch `field-tracker-live`; do not merge to `main` until the demo path is checked (origin/main = this branch's commit, and production redeploys from main).
 
