@@ -232,3 +232,13 @@
 
 /* Values farmers compare are body size; column headers and labels stay small. */
 .glance td, .glance tbody th, .glanceList dd, .glanceItemTitle { font-size: var(--step-0); }
+
+/* The advice line of the AI summary. */
+.aiAdvice {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--go, var(--accent));
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 600;
+}

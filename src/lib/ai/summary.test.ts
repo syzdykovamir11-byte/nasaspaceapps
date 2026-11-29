@@ -18,6 +18,7 @@ const facts: SummaryFacts = {
       faoWaterNeedRanges: ["Field pea 350-500 mm", "Spring wheat 450-650 mm"],
       includesNitrogenFixingLegume: true,
       unknowns: [],
+      plain: { whatChanges: "In year 2, field pea goes in instead of spring wheat.", frost: null, water: null, nitrogen: null },
     },
   ],
   ...buildFixedParts(),

@@ -11,3 +11,9 @@ describe("tidySummary", () => {
     expect(tidySummary("x [C1] y [L1]")).toBe("x [C1] y [L1]");
   });
 });
+
+describe("tidySummary advice line", () => {
+  it("drops a source bracket from the advice line only", () => {
+    expect(tidySummary("- A: x [C1]\nКеңес: бір алқапта сынап көріңіз. [L1]")).toBe("- A: x [C1]\nКеңес: бір алқапта сынап көріңіз.");
+  });
+});

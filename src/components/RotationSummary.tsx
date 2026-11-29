@@ -44,6 +44,9 @@ type State =
   | { s: "error"; message: string }
   | { s: "done"; text: string; model: string; created: string };
 
+/** The advice line of the summary, in each language. */
+const ADVICE = /^(Advice|Совет|Кеңес)\s*:/;
+
 // One request per set of facts per page visit.
 const cache = new Map<string, Extract<State, { s: "done" }>>();
 
@@ -86,8 +89,14 @@ export function RotationSummary({ facts }: { facts: SummaryFacts }) {
   }, [key, idle, factsLang]);
 
   const lines = st.s === "done" ? st.text.split("\n").map((l) => l.trim()).filter(Boolean) : [];
-  const items = lines.filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
-  const rest = lines.filter((l) => !l.startsWith("- "));
+  // Keep the answer's order ("In short", the option lines, "Advice", …); consecutive "- " lines form one list.
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const l of lines) {
+    const item = l.startsWith("- ");
+    const last = blocks[blocks.length - 1];
+    if (item && last?.list) last.lines.push(l.slice(2));
+    else blocks.push({ list: item, lines: [item ? l.slice(2) : l] });
+  }
 
   return (
     <section className={styles.aiBox} aria-labelledby="ai-summary-title" aria-busy={st.s === "loading"} aria-live="polite">
@@ -103,8 +112,18 @@ export function RotationSummary({ facts }: { facts: SummaryFacts }) {
       )}
       {st.s === "done" && (
         <>
-          {items.length > 0 && <ul className={styles.aiList}>{items.map((t, i) => <li key={i}>{t}</li>)}</ul>}
-          {rest.map((t, i) => <p key={i}>{t}</p>)}
+          {blocks.map((b, i) =>
+            b.list ? (
+              <ul key={i} className={styles.aiList}>
+                {b.lines.map((l, j) => <li key={j}>{l}</li>)}
+              </ul>
+            ) : (
+              // The advice line stands out: it is the one thing a farmer should take away.
+              <p key={i} className={ADVICE.test(b.lines[0]!) ? styles.aiAdvice : undefined}>
+                {b.lines[0]}
+              </p>
+            ),
+          )}
           <p className={styles.aiLabel}>{t.label(st.model, st.created)}</p>
         </>
       )}

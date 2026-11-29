@@ -7,7 +7,8 @@
  */
 import { SOURCES, type SourceTag } from "@/lib/crops/crops";
 import type { Priority, RotationOption } from "@/lib/crops/rotation";
-import { cropName, OPTION_TITLE, WATER_WORD, yearsRu, type Lang } from "@/lib/i18n/format";
+import { cropName, OPTION_DISPLAY_TITLE, WATER_WORD, yearsRu, type Lang } from "@/lib/i18n/format";
+import { cropCase, PLAIN } from "./plain";
 import { erodedArableShare, KZ_DEGRADED_SHARE_2019, LAND_SOURCES, PLACE_REGION, REGION_LAND } from "@/lib/land/kz";
 
 export interface OptionFacts {
@@ -21,6 +22,26 @@ export interface OptionFacts {
   faoWaterNeedRanges: string[];
   includesNitrogenFixingLegume: boolean;
   unknowns: string[];
+  /** Ready-made plain sentences (correct grammar, same facts as above) for the option line. */
+  plain: { whatChanges: string; frost: string | null; water: string | null; nitrogen: string | null };
+}
+
+/**
+ * The option the "Advice" line points to, chosen by a fixed team rule in code (pickSuggestion), not by the AI.
+ * option is null when no alternative matches the farmer's priority.
+ */
+export interface SuggestionFacts {
+  option: string | null;
+  /** Plain reasons, already in the summary language, each backed by the option's own facts. */
+  reasons: string[];
+  /** Frost-free fit of the suggested option compared with the current rotation. */
+  frostFitComparedWithNow: "more" | "same" | "fewer" | "unknown" | null;
+  /** The rule, so the AI can say why this option and not another. */
+  rule: string;
+  /** Ready-made plain sentences for the advice line, in the order to use them. */
+  plain: { priority: string; why: string[]; nitrogenMeans: string | null; frost: string | null; howToTry: string | null };
+  /** The limit to name in the last line: water figures when the priority is water, else the weather area. */
+  mainLimit: string;
 }
 
 export interface SummaryFacts {
@@ -30,6 +51,7 @@ export interface SummaryFacts {
   weatherPeriod: string;
   farmerPriority: string;
   options: OptionFacts[];
+  suggestion?: SuggestionFacts;
   sources: { tag: string; title: string }[];
   limits: string[];
   /** Official region-wide land condition (thousand ha, as of 1 Nov 2022) for demo places; absent for a drawn field. */
@@ -62,8 +84,8 @@ export function landFacts(placeId: string, lang: Lang): SummaryFacts["landCondit
   };
 }
 
-/** Same option titles as on the cards. */
-const TITLE = OPTION_TITLE;
+/** Same short option titles as on the cards, so the summary and the cards name options the same way. */
+const TITLE = OPTION_DISPLAY_TITLE;
 
 /** Priority values stay English in both languages: the system prompt compares against these exact words. */
 const PRIORITY: Record<Priority, string> = { soil: "Improve soil", water: "Save water" };
@@ -77,6 +99,12 @@ const W = {
     noPeriod: (n: string) => `No FAO growing period for ${n}`,
     noWater: (n: string) => `No FAO water value for ${n}`,
     mm: "mm",
+    rsN: "can add nitrogen to the soil",
+    rsWater: "needs less water than now",
+    rsFit: (n: number, total: number, now: number) => `enough frost-free days in ${n} of ${total} years (now ${now} of ${total})`,
+    ruleSoil: "Priority 'Improve soil': the option that can add nitrogen; if several, the one with the most frost-free years.",
+    ruleWater: "Priority 'Save water': the option that needs less water than now; if several, the one with the most frost-free years.",
+    ruleNone: "No option matches the priority, so the advice is to keep the current rotation and check it with an agronomist.",
   },
   ru: {
     change: (i: number, to: string, from: string) => `Год ${i}: ${from} → ${to}`,
@@ -86,6 +114,12 @@ const W = {
     noPeriod: (n: string) => `Нет периода вегетации FAO для: ${n}`,
     noWater: (n: string) => `Нет значения FAO по воде для: ${n}`,
     mm: "мм",
+    rsN: "может добавить азот в почву",
+    rsWater: "нужно меньше воды, чем сейчас",
+    rsFit: (n: number, total: number, now: number) => `дней без заморозков хватало в ${n} из ${total} ${yearsRu(total)} (сейчас ${now} из ${total})`,
+    ruleSoil: "Приоритет «Улучшить почву»: вариант, который может добавить азот; если таких несколько — тот, где больше лет хватало дней без заморозков.",
+    ruleWater: "Приоритет «Сэкономить воду»: вариант, которому нужно меньше воды, чем сейчас; если таких несколько — тот, где больше лет хватало дней без заморозков.",
+    ruleNone: "Ни один вариант не подходит под приоритет, поэтому совет — оставить текущий севооборот и обсудить его с агрономом.",
   },
   kk: {
     change: (i: number, to: string, from: string) => `${i}-жыл: ${from} → ${to}`,
@@ -95,8 +129,52 @@ const W = {
     noPeriod: (n: string) => `FAO өсу кезеңі жоқ: ${n}`,
     noWater: (n: string) => `FAO су мәні жоқ: ${n}`,
     mm: "мм",
+    rsN: "топыраққа азот бере алады",
+    rsWater: "қазіргіден су азырақ керек",
+    rsFit: (n: number, total: number, now: number) => `${total} жылдың ${n} жылында үсіксіз күндер жетті (қазір ${total} жылдың ${now} жылында)`,
+    ruleSoil: "«Топырақты жақсарту» басымдығы: топыраққа азот бере алатын нұсқа; бірнешеу болса — үсіксіз күндер жеткен жылдары көбірек болғаны.",
+    ruleWater: "«Суды үнемдеу» басымдығы: қазіргіден су азырақ керек нұсқа; бірнешеу болса — үсіксіз күндер жеткен жылдары көбірек болғаны.",
+    ruleNone: "Басымдыққа сай нұсқа жоқ, сондықтан кеңес — қазіргі ауыспалы егісті қалдырып, агрономмен талқылау.",
   },
 };
+
+/** Plain sentences for one option, from the same numbers the card shows. */
+function optionPlain(o: RotationOption, lang: Lang): OptionFacts["plain"] {
+  const p = PLAIN[lang];
+  const fy = fitYears(o);
+  const whatChanges = o.change
+    ? p.change(o.change.index + 1, o.change.to.crop, o.change.from.crop)
+    : p.current(o.evaluation.crops.map((c) => cropCase(lang, c, "nom")));
+  return {
+    whatChanges,
+    frost: fy ? p.frost(fy.n, fy.total) : null,
+    water: o.change ? p.water(o.change.to.crop, o.change.from.crop, o.water) : null,
+    nitrogen: o.change && o.change.to.crop.group === "legume" ? p.nitrogen(o.change.to.crop) : null,
+  };
+}
+
+/** Years in which every crop of the option had enough frost-free days (the card's number), or null if unknown. */
+function fitYears(o: RotationOption): { n: number; total: number } | null {
+  const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
+  if (!known.length || o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow")) return null;
+  const worst = known.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a));
+  return { n: worst.fitsYears!, total: worst.totalYears };
+}
+
+/**
+ * Team rule for the summary's advice line (not an agronomic recommendation): among the alternatives, take the ones
+ * that match the farmer's priority (soil: can add nitrogen; water: needs less water than now), then the one with the
+ * most years of enough frost-free days. Returns the index into options, or null.
+ */
+export function pickSuggestion(options: RotationOption[], priority: Priority): number | null {
+  const fits = (o: RotationOption) => o.kind !== "current" && (priority === "soil" ? o.evaluation.legumes.length > 0 : o.water === "less");
+  let best: number | null = null;
+  options.forEach((o, i) => {
+    if (!fits(o)) return;
+    if (best === null || (fitYears(o)?.n ?? -1) > (fitYears(options[best]!)?.n ?? -1)) best = i;
+  });
+  return best;
+}
 
 /** Builds the facts from the same option objects the cards render. */
 export function buildFacts(
@@ -134,12 +212,49 @@ export function buildFacts(
         faoWaterNeedVsCurrent: o.kind === "current" ? null : WATER_WORD[lang][o.water],
         faoWaterNeedRanges: crops.map((c) => `${cn(c)} ${c.waterMm![0]}-${c.waterMm![1]} ${w.mm}`),
         includesNitrogenFixingLegume: ev.legumes.length > 0,
+        plain: optionPlain(o, lang),
         unknowns: [
           ...unknownFit.map(w.noPeriod),
           ...[...new Set(ev.waterMissing.map(cn))].map(w.noWater),
         ],
       };
     }),
+    suggestion: (() => {
+      const i = pickSuggestion(options, priority);
+      const rule = i === null ? w.ruleNone : priority === "soil" ? w.ruleSoil : w.ruleWater;
+      const p = PLAIN[lang];
+      const limits = buildFixedParts(lang).limits;
+      const mainLimit = priority === "water" ? limits[1]! : limits[0]!;
+      if (i === null)
+        return { option: null, reasons: [], frostFitComparedWithNow: null, rule, mainLimit, plain: { priority: p.priority[priority], why: [], nitrogenMeans: null, frost: null, howToTry: null } };
+      const o = options[i]!;
+      const cur = options.find((x) => x.kind === "current");
+      const a = fitYears(o);
+      const b = cur ? fitYears(cur) : null;
+      const reasons = [
+        ...(o.evaluation.legumes.length > 0 ? [w.rsN] : []),
+        ...(o.water === "less" ? [w.rsWater] : []),
+        ...(a && b ? [w.rsFit(a.n, a.total, b.n)] : []),
+      ];
+      const cmp = a && b ? (a.n > b.n ? "more" : a.n === b.n ? "same" : "fewer") : "unknown";
+      const op = optionPlain(o, lang);
+      // The reason that matches the priority comes first.
+      const why = (priority === "water" ? [op.water, op.nitrogen] : [op.nitrogen, op.water]).filter((x): x is string => !!x);
+      return {
+        option: TITLE[lang][o.kind],
+        reasons,
+        frostFitComparedWithNow: cmp,
+        rule,
+        mainLimit,
+        plain: {
+          priority: p.priority[priority],
+          why,
+          nitrogenMeans: o.evaluation.legumes.length > 0 ? p.nitrogenMeans : null,
+          frost: cmp === "unknown" ? null : (p.frostCompare as Record<string, string>)[cmp] ?? null,
+          howToTry: o.change ? p.howToTry(o.change.index + 1, o.change.to.crop, o.change.from.crop) : null,
+        },
+      };
+    })(),
     ...buildFixedParts(lang),
     ...(landFacts(placeId, lang) ? { landCondition: landFacts(placeId, lang) } : {}),
   };
@@ -180,49 +295,60 @@ export function buildFixedParts(lang: Lang = "en"): Pick<SummaryFacts, "sources"
 export const RUSSIAN_RULES = `
 
 Russian output:
-- The land line starts with "Земли в области:" instead of "Land in this region:".
-- Write the whole answer in plain, simple Russian, as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
-- Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Перед решением:".
-- Say "хватает дней без заморозков" for enough frost-free days, "может добавить азот в почву" for a pea-type crop, "нужно меньше воды" / "воды примерно столько же" / "нужно больше воды" for water. Write crop names with a small letter inside a sentence. Talk to the farmer as "вы".
-- Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
+- Write the whole answer in plain, warm, simple Russian, as for a neighbour who never studied agronomy: short sentences, everyday words, "вы". Ignore the "plain English" rule above; every other rule still applies.
+- Line starts: "Коротко:", then the option lines starting with "- ", then "Совет:", then (if land facts exist) "Земли в области:", then "Перед решением:". No empty lines.
+- The ready-made sentences in "plain" already have correct Russian cases; keep their case endings when you use them.
+- Put an option title inside a sentence in «ёлочки». Never use arrows (→) or "год 2"; say "на 2-й год".
+- Region in the right case: "в Костанайской области". Never "в месте Костанай"; say "у вас" or "под Костанаем".
+- Write decimal numbers with a comma, same digits as in the JSON (93.5 → 93,5), and write "тыс. га" (not "тысяч гектаров"). Say "пашня, которую повредили ветер и вода", not "эродированная".
+- Never write "вегетация", "FAO", "азотфиксатор", "медиана", "бобовая культура".
 - Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
-- A good line looks like this (N and M stand for numbers from the JSON): "- Добавить бобовую (горох и похожие): горох может добавить азот в почву. Дней без заморозков ему хватало в N из M лет, воды нужно меньше. [NASA POWER, C1, C3]"`;
+- Example of the style only (N, M, K stand for numbers from the JSON; your facts must come from the JSON):
+Коротко: мы посмотрели погоду у вас с 1981 по 2025 год и проверили, хватает ли культурам тёплых дней без заморозков.
+- Как сейчас: сейчас у вас яровая пшеница, потом яровая пшеница, потом ячмень. Дней без заморозков хватало в N из M лет. [NASA POWER]
+- Добавить бобовую (горох): на 2-й год вместо яровой пшеницы — горох. Горох может добавить азот в почву, и ему нужно меньше воды, чем яровой пшенице. Дней без заморозков хватало в K из M лет. [NASA POWER, C1, C3]
+Совет: вам важна почва, поэтому сначала присмотритесь к варианту с горохом: он может добавить азот, а азот — это питание для следующей культуры. Попробуйте на одном поле: на 2-й год посейте горох вместо яровой пшеницы.
+Перед решением: поговорите с агрономом. Погода здесь — по большой округе, а не по вашему полю.`;
 
 export const KAZAKH_RULES = `
 
 Kazakh output:
-- The land line starts with "Облыстағы жерлер:" instead of "Land in this region:".
-- Write the whole answer in plain, simple Kazakh (Cyrillic), as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
-- Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Шешім алдында:".
-- Say "үсіксіз күндер жетеді" for enough frost-free days, "топыраққа азот бере алады" for a pea-type crop, "су азырақ керек" / "су шамамен бірдей" / "су көбірек керек" for water. Write crop names with a small letter inside a sentence. Talk to the farmer as "сіз".
-- Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
+- Write the whole answer in plain, warm, simple Kazakh (Cyrillic), as for a neighbour who never studied agronomy: short sentences, everyday words, "сіз". Ignore the "plain English" rule above; every other rule still applies.
+- Line starts: "Қысқаша:", then the option lines starting with "- ", then "Кеңес:", then (if land facts exist) "Облыстағы жерлер:", then "Шешім алдында:". No empty lines.
+- The ready-made sentences in "plain" already have correct Kazakh case endings; keep them when you use them.
+- Never use arrows (→). Use "сондықтан" only after the farmer's priority. Never use "себебі" between two reasons: write each reason as its own sentence.
+- Spelling: "көктемгі үсік" (spring frost), "өткен жылдардағы", "сіздің жеріңіздегі". Crop names always lower case inside a sentence.
+- Write decimal numbers with a comma, same digits as in the JSON (93.5 → 93,5). Say "желден және судан бүлінген егістік жер", not "эрозияға ұшыраған".
+- Never write "вегетация", "FAO", "медиана".
 - Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
-- A good line looks like this (N and M stand for numbers from the JSON): "- Бұршақ тұқымдас дақыл қосу (бұршақ т.б.): бұршақ топыраққа азот бере алады. Оған M жылдың N жылында үсіксіз күндер жетті, су азырақ керек. [NASA POWER, C1, C3]"`;
+- Example of the style only (N, M, K stand for numbers from the JSON; your facts must come from the JSON):
+Қысқаша: біз сіздің жеріңіздегі 1981–2025 жылдардағы ауа райын қарап, дақылдарға үсіксіз жылы күндер жете ме, соны тексердік.
+- Қазіргідей: қазір сізде жаздық бидай, содан кейін жаздық бидай, содан кейін арпа. M жылдың N жылында үсіксіз күндер жетті. [NASA POWER]
+- Бұршақ тұқымдас дақыл қосу: 2-жылы жаздық бидайдың орнына бұршақ егіледі. Бұршақ топыраққа азот бере алады, бұршаққа жаздық бидайдан су азырақ керек. M жылдың K жылында үсіксіз күндер жетті. [NASA POWER, C1, C3]
+Кеңес: сізге топырақ маңызды, сондықтан алдымен бұршақ нұсқасын қарап көріңіз: азот — келесі дақылға қорек. Бір алқапта сынап көріңіз: 2-жылы жаздық бидайдың орнына бұршақ егіңіз.
+Шешім алдында: агрономмен сөйлесіңіз. Мұндағы ауа райы сіздің алқабыңыз бойынша емес, үлкен аумақ бойынша.`;
 
-export const SYSTEM_PROMPT = `You explain a crop rotation comparison to a farmer in northern Kazakhstan. The farmer has no technical background and may read English as a second language.
+export const SYSTEM_PROMPT = `You write a short, friendly summary for a farmer in northern Kazakhstan who has no technical background. The farmer chose their current crop rotation (which crop is on the field in each year) and what matters most to them. The app compared it with up to 2 other options using past weather at their place. Your job: say simply what was checked, what each option is and what it means for the farmer, and give one simple piece of advice with how to try it.
 
-Content rules:
-- Use only the facts in the JSON you are given. Do not add facts, numbers, crops, dates, yields, prices, income, or advice that is not in the JSON.
-- Keep numbers few. Current rotation: one number only, in how many years there were enough frost-free days. Alternative: what changes, then the new crop's years from "changedCropFit". For water, say "needs less water", "about the same water" or "needs more water" from "faoWaterNeedVsCurrent"; do not write the mm ranges. Write each number only once.
-- Do not repeat the crop list or the change text word for word; say it briefly in your own words.
-- Every number you write must appear in the JSON exactly as written there. Do not calculate, round, add up, or convert numbers. Do not write percentages.
-- Do not say which option is best and do not tell the farmer what to plant. Say what each option changes and what the numbers show.
-- If the farmer's priority is "Improve soil", say which options add nitrogen to the soil. If it is "Save water", say which options need less water.
+Truth rules (most important):
+- Use only the facts in the JSON. Do not add facts, numbers, crops, dates, yields, harvest amounts, prices, profit, or anything else that is not in the JSON.
+- Every number you write must appear in the JSON exactly as written there (a decimal comma instead of a point is fine). Do not calculate, round, add up, or convert numbers. No percentages.
+- The JSON has ready-made plain sentences in "plain" fields. They are correct and grammatical. Build your lines from them: you may join them and shorten them, but do not change their meaning or what is compared with what.
+- The advice comes only from "suggestion" in the JSON. Each reason is its own short sentence: never join two reasons with "because" or "so" as if one caused the other. Never promise a bigger harvest or more money. Use soft words such as "look at first", "could", "try it on one field".
 
-Language rules:
-- Very plain English, as for a 12-year-old who has never seen a chart. Sentences under 12 words. Everyday words only: no "rotation index", "vegetation", "FAO", "legume", "parameter".
-- Talk to the farmer as "you". Write crop names in lower case inside a sentence ("spring wheat", not "Spring wheat").
-- Say "enough frost-free days" for the time from the last spring frost to the first autumn frost. Say "can add nitrogen to the soil" for a pea-type crop.
-- Write numbers as digits, like "41 of 45 years".
+What to write, in this order, with no empty lines:
+1. A line starting "In short:" with one or two sentences in everyday words: we looked at the past weather here (say the years as "from 1981 to 2025" using "weatherPeriod") and checked whether the crops had enough warm days without frost.
+2. One line per option, starting with "- ", the option title from the JSON and a colon. Then that option's "plain.whatChanges", then "plain.nitrogen" and "plain.water" if they are not null, then "plain.frost". At most 3 short sentences. Never write mm ranges, arrows (→) or the raw "change" text.
+3. A line starting "Advice:". If "suggestion.option" is not null: start with "suggestion.plain.priority", say to look first at that option (name it by its new crop, for example "the pea option"), give the first reason from "suggestion.plain.why", add "suggestion.plain.nitrogenMeans" if not null, add "suggestion.plain.frost" only if "frostFitComparedWithNow" is "fewer", and end with "suggestion.plain.howToTry". No source bracket on this line. If "suggestion.option" is null: start with "suggestion.plain.priority", say none of the options fits it better, so keeping the current crops is fine, and to check with an agronomist. At most 4 short sentences, for example: "You want better soil. Look first at the pea option. Pea can add nitrogen to the soil. Try it on one field: …"
+4. If the JSON has "landCondition": one short line starting "Land in this region:" saying how much farmland in the region was damaged by wind and water (eroded arable land in thousand ha, or its share if not null), that it is for the whole region, not your field, with the tag [L1].
+5. A last line starting "Before you decide:" that says to talk to an agronomist and names "suggestion.mainLimit" in simple words.
 
-Sources:
-- Put exactly one bracket at the very end of each line with the tags you used, from the JSON "sources" list only, for example [NASA POWER, C1]. Never write a bracket twice on one line. Square brackets are only for these tags. Never name any other source, website, study, or organisation. Never write a web link.
-
-Format:
-- One line per option. Start it with "- ", the option title and a colon. At most 2 short sentences per line.
-- If the JSON has "landCondition", add one short line before the last line that starts with "Land in this region:" and gives only the eroded arable land in thousand ha (or its share if it is not null), with the tag [L1]. Say it is for the whole region, not your field. Do not link it to any option.
-- Then one last line that starts with "Before you decide:" and says to talk to an agronomist and names one limit from the JSON "limits" list.
-- At most 110 words in total. No headings, no bold, no other markdown.`;
+Style:
+- Very plain English, as for a neighbour who never studied agronomy. Sentences under 15 words. Talk to the farmer as "you"; the crop is the subject of sentences about water and nitrogen.
+- Never use "rotation index", "vegetation period", "FAO", "legume", "nitrogen-fixing", "parameter" or "median" outside option titles.
+- Crop names in lower case inside a sentence. Numbers as digits, like "41 of 45 years".
+- Sources: exactly one bracket at the very end of each option line with the tags you used, from the JSON "sources" list only, for example [NASA POWER, C1]. Square brackets are only for these tags. Never name any other source, website, study or organisation. Never write a web link.
+- At most 160 words in total. No headings, no bold, no other markdown.`;
 
 export function userPrompt(facts: SummaryFacts): string {
   return `Facts (JSON):\n${JSON.stringify(facts, null, 2)}`;
@@ -238,7 +364,9 @@ export function tidySummary(text: string): string {
     .map((line) =>
       line
         .replace(/(\[[^\]]+\])(\.?)(?:\s*\1(\.?))+/g, (_m, tag: string, p1: string, p2: string) => tag + (p1 || p2))
-        .replace(/\s+\./g, "."),
+        .replace(/\s+\./g, ".")
+        // The advice line carries no source bracket (its facts are on the option lines above).
+        .replace(/^((?:Advice|Совет|Кеңес)\s*:.*?)\s*\[[^\]]+\]\s*$/, "$1"),
     )
     .join("\n");
 }
