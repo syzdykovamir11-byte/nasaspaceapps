@@ -338,8 +338,8 @@ export default function PointMap({
       role="region"
       aria-label={
         lang === "ru"
-          ? "Карта севера Казахстана с четырьмя городами и вашим полем. С клавиатуры пользуйтесь списком городов и кнопками поля на панели."
-          : "Map of northern Kazakhstan with four towns and your field. With a keyboard, use the list of towns and the field buttons in the panel instead."
+          ? "Карта севера Казахстана: города и ваше поле. С клавиатуры используйте панель."
+          : "Map of northern Kazakhstan: towns and your field. With a keyboard, use the panel."
       }
     >
       <MapContainer

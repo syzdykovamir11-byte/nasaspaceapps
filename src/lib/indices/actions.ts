@@ -36,22 +36,22 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   dry: {
     doNow: [
       {
-        text: "Leave straw and stubble on the field so the soil stays covered. Then less moisture evaporates from the soil.",
-        textRu: "Оставляйте солому и стерню на поле, чтобы почва была укрыта. Так из почвы испаряется меньше влаги.",
+        text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
+        textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
       {
-        text: "The better the soil is covered, the more rain soaks in instead of running off.",
-        textRu: "Чем лучше почва укрыта, тем больше дождя впитывается в неё, а не стекает.",
+        text: "More cover means more rain soaks in instead of running off.",
+        textRu: "Чем лучше почва укрыта, тем больше дождя впитывается, а не стекает.",
         source: "A1",
         quote: "The percentage of rainwater that infiltrates the soil depends on the amount of soil cover provided.",
       },
     ],
     askAgronomist: [
       {
-        text: "Cover crops between harvest and the next crop use the moisture left in the soil. Is that a good trade on your farm in dry years?",
-        textRu: "Покровные культуры между уборкой и следующим посевом расходуют оставшуюся в почве влагу. Выгодно ли это в вашем хозяйстве в сухие годы?",
+        text: "Cover crops after harvest use up soil moisture. Worth it on your farm in dry years?",
+        textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас в сухие годы?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
       },
@@ -60,16 +60,16 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   soil: {
     doNow: [
       {
-        text: "Leave straw and stubble on the field so the soil stays covered. Then less moisture evaporates from the soil.",
-        textRu: "Оставляйте солому и стерню на поле, чтобы почва была укрыта. Так из почвы испаряется меньше влаги.",
+        text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
+        textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
     ],
     askAgronomist: [
       {
-        text: "Cover crops between harvest and the next crop use the moisture left in the soil. Is that a good trade on your farm when the soil is dry?",
-        textRu: "Покровные культуры между уборкой и следующим посевом расходуют оставшуюся в почве влагу. Выгодно ли это в вашем хозяйстве, когда почва сухая?",
+        text: "Cover crops after harvest use up soil moisture. Worth it on your farm when the soil is dry?",
+        textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас, когда почва сухая?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
       },
@@ -78,8 +78,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
   frost: {
     doNow: [
       {
-        text: "Sow annual crops after the chance of spring frost has dropped. The usual frost dates here are in the “Frost days” row above.",
-        textRu: "Сейте однолетние культуры, когда риск весенних заморозков уже снизился. Обычные даты заморозков здесь — в строке «Дни с заморозком» выше.",
+        text: "Sow annual crops once the risk of spring frost has dropped. Usual frost dates are in the “Frost days” row.",
+        textRu: "Сейте однолетние культуры, когда риск весенних заморозков снизился. Обычные даты — в строке «Дни с заморозком».",
         source: "A2",
         quote: "planting annual crops after the probability of frost has diminished in the spring",
       },
@@ -90,8 +90,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
         quote: "selecting varieties that are frost tolerant",
       },
       {
-        text: "Prefer higher ground (upper slopes) and remove obstacles that trap cold air.",
-        textRu: "Выбирайте более высокие участки (верхние части склонов) и убирайте препятствия, в которых застаивается холодный воздух.",
+        text: "Pick upper slopes. Remove obstacles that trap cold air.",
+        textRu: "Выбирайте верх склона. Убирайте преграды, у которых застаивается холодный воздух.",
         source: "A2",
         quote:
           "Site selection of frost-free sites (e.g. upper hill slopes are better). / Removing obstacles that cause ponding of cold air is usually also cost-effective.",
@@ -99,8 +99,8 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
     ],
     askAgronomist: [
       {
-        text: "Which local varieties tolerate frost, and how late can you sow them and still harvest before autumn frost?",
-        textRu: "Какие местные сорта переносят заморозки и как поздно их можно посеять, чтобы успеть убрать до осенних заморозков?",
+        text: "Which local varieties tolerate frost? How late can you sow and still harvest before autumn frost?",
+        textRu: "Какие местные сорта переносят заморозки? Как поздно можно сеять, чтобы убрать до осенних заморозков?",
         source: "A2",
         quote: "Late planting to avoid sensitive stages during frost periods",
       },

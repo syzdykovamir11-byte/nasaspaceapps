@@ -15,103 +15,95 @@ const T = copy(
     mapView: "Map view",
     imageOf: (date: string) => `Image of ${date} · NASA GIBS`,
     // The GIBS layer is an 8-day composite; gibs.ts does not say whether the date starts or ends the 8 days.
-    composite: " · made from 8 days of satellite passes",
-    midSeason: "Mid-July, when fields are growing.",
-    winter: "Fields are usually bare or under snow now, so this image shows little.",
-    showSummer: (day: string) => `Show the ${day} image`,
-    unavailable: (y: number) => `There are no images for ${y}, so the latest year with images is shown.`,
-    about: "About this picture",
+    composite: " · from 8 days of passes",
+    midSeason: "Mid-July: fields are growing.",
+    winter: "Fields are usually bare or snowy now.",
+    showSummer: (day: string) => `Show ${day} image`,
+    unavailable: (y: number) => `No images for ${y}. Showing the latest year.`,
+    about: "About this image",
     aboutText: (title: string, m: number) =>
-      `${title}, from NASA GIBS. One dot of this image is about ${m} m on the ground at this latitude (zoom level 9). Clouds and snow can hide the ground and look like bare soil.`,
-    seams: " Images combine several satellite passes, which can leave visible seams.",
+      `${title}, NASA GIBS. One dot ≈ ${m} m on the ground here (zoom 9). Clouds and snow can look like bare soil.`,
+    seams: " Passes are stitched together, so seams can show.",
     hls: (date: string) =>
-      ` Zoomed in close (level 10 and up), sharper NASA HLS images (Landsat 8/9 and Sentinel-2, 30 m) from the days around ${date} are laid on top, the nearest day uppermost. Each day covers only part of the area and can be cloudy.`,
-    loadError: "Some images could not be loaded. This view needs an internet connection.",
+      ` Zoomed in (level 10+), sharper NASA HLS images (Landsat 8/9, Sentinel-2, 30 m) from days near ${date} lie on top, nearest day uppermost. Each day covers only part of the area and may be cloudy.`,
+    loadError: "Some images did not load. Needs internet.",
     legendLow: "Bare or dry ground",
     legendHigh: "Dense green plants",
     ndviNote:
-      "Plant greenness is the NDVI index (no unit): from 0.1 (bare, dry or sparse plants) to 1.0 (dense green plants), colours from the GIBS MODIS NDVI colour map. Values below 0, such as open water, are left clear. Low values can also come from cloud or snow, not only from bare soil.",
-    bothNumbers: "Enter both latitude and longitude as numbers, for example 53.2 and 63.6.",
-    outside: (a: number, b: number, c: number, d: number) => `This map covers latitude ${a}–${b}° N and longitude ${c}–${d}° E.`,
-    steps: [
-      "Zoom in on the map (+) until you see your field.",
-      "Tap the corners of the field, going around it (at least 3).",
-      "Press “Finish field”.",
-    ],
+      "Greenness is the NDVI index (no unit): 0.1 (bare or sparse) to 1.0 (dense green). Colours: GIBS MODIS NDVI map. Below 0 (e.g. water) is clear. Cloud and snow also give low values.",
+    bothNumbers: "Enter two numbers, e.g. 53.2 and 63.6.",
+    outside: (a: number, b: number, c: number, d: number) => `Point must be within ${a}–${b}° N, ${c}–${d}° E.`,
+    steps: ["Zoom in (+) to your field.", "Tap its corners in order (3 or more).", "Press “Finish field”."],
     drawField: "Draw my field",
-    tapCorners: (n: number) => `Tap each corner of the field, going around it. Corners: ${n}${n < 3 ? " (at least 3 needed)" : ""}.`,
-    zoomFirst: "First zoom in until you see your field (the + button, the mouse wheel or two fingers). Corners can only be set close up.",
-    onMap: "The Finish field, Undo and Cancel buttons are on the map.",
+    tapCorners: (n: number) => `Tap the corners in order. Corners: ${n}${n < 3 ? " (need 3)" : ""}.`,
+    zoomFirst: "Zoom in to set corners (+, wheel or two fingers).",
+    onMap: "Finish field, Undo, Cancel: on the map.",
     finishField: "Finish field",
-    undoCorner: "Undo last corner",
-    cancelDrawing: "Cancel drawing",
+    undoCorner: "Undo corner",
+    cancelDrawing: "Cancel",
     yourField: "Your field",
     ha: "ha",
     centre: "Field centre",
-    centreNote: "The weather is taken for this point.",
+    centreNote: "Weather is for this point.",
     ns: "N",
     ew: "E",
-    loading: "Loading NASA weather history…",
-    check: "Check this field",
+    loading: "Loading NASA weather…",
+    check: "Check field",
     clear: "Clear",
-    whereWeather: "Where the weather comes from",
+    whereWeather: "Where weather comes from",
     whereWeatherText: (win: string) =>
-      `NASA POWER: an average over the area around the field, tens of kilometres across, not just your field. Your own field needs internet; without it only the 4 towns in the list work. The season (${win}) and the 15 July split between spring and autumn frosts were chosen for northern Kazakhstan; for a field elsewhere, check them first.`,
-    enterCoords: "Enter field coordinates",
+      `NASA POWER: average over tens of km around the field, not your field alone. Needs internet; offline only the 4 listed towns work. Season (${win}) and the 15 July spring/autumn frost split are set for northern Kazakhstan; elsewhere, check them.`,
+    enterCoords: "Enter coordinates",
     lat: "Latitude (° N)",
     lon: "Longitude (° E)",
-    usePoint: "Use this point",
+    usePoint: "Use point",
   },
   {
-    modes: { map: "Карта", satellite: "Снимок со спутника", ndvi: "Зелень растений" } as Record<ViewMode, string>,
+    modes: { map: "Карта", satellite: "Спутник", ndvi: "Зелень растений" } as Record<ViewMode, string>,
     mapView: "Вид карты",
     imageOf: (date: string) => `Снимок от ${date} · NASA GIBS`,
-    composite: " · собран из пролётов спутника за 8 дней",
-    midSeason: "Середина июля, когда поля в росте.",
-    winter: "Сейчас поля обычно голые или под снегом, снимок мало что покажет.",
+    composite: " · сборка за 8 дней",
+    midSeason: "Середина июля: поля растут.",
+    winter: "Сейчас поля обычно голые или под снегом.",
     showSummer: (day: string) => `Показать снимок за ${day}`,
-    unavailable: (y: number) => `Снимков за ${y} год нет, поэтому показан последний год, за который они есть.`,
-    about: "Подробнее о снимке",
+    unavailable: (y: number) => `Снимков за ${y} год нет. Показан последний год.`,
+    about: "О снимке",
     aboutText: (title: string, m: number) =>
-      `${title}, NASA GIBS. Одна точка снимка здесь — около ${m} м на местности (уровень масштаба 9). Облака и снег могут закрывать землю и выглядеть как голая почва.`,
-    seams: " Снимки собраны из нескольких пролётов спутника, поэтому могут быть видны швы.",
+      `${title}, NASA GIBS. Одна точка ≈ ${m} м на местности (масштаб 9). Облака и снег могут выглядеть как голая почва.`,
+    seams: " Снимок сшит из нескольких пролётов, могут быть видны швы.",
     hls: (date: string) =>
-      ` При сильном приближении (уровень 10 и выше) сверху кладутся более чёткие снимки NASA HLS (Landsat 8/9 и Sentinel-2, 30 м) за дни вокруг ${date}, ближайший день сверху. Каждый день покрывает только часть территории и может быть облачным.`,
-    loadError: "Часть снимков не загрузилась. Для этого вида нужен интернет.",
+      ` При приближении (уровень 10+) сверху лежат более чёткие снимки NASA HLS (Landsat 8/9, Sentinel-2, 30 м) за дни около ${date}, ближайший день сверху. Каждый день покрывает часть территории и бывает облачным.`,
+    loadError: "Часть снимков не загрузилась. Нужен интернет.",
     legendLow: "Голая или сухая земля",
     legendHigh: "Густая зелень",
     ndviNote:
-      "Зелень растений — это индекс NDVI (без единиц): от 0,1 (голая, сухая земля или редкие растения) до 1,0 (густые зелёные растения); цвета из шкалы GIBS MODIS NDVI. Значения ниже 0, например открытая вода, оставлены прозрачными. Низкие значения могут давать и облака или снег, а не только голая почва.",
-    bothNumbers: "Введите широту и долготу числами, например 53,2 и 63,6.",
-    outside: (a: number, b: number, c: number, d: number) => `Эта карта охватывает широту ${a}–${b}° с. ш. и долготу ${c}–${d}° в. д.`,
-    steps: [
-      "Приблизьте карту (+), пока не увидите своё поле.",
-      "Нажимайте на углы поля по кругу (не меньше 3).",
-      "Нажмите «Готово».",
-    ],
-    drawField: "Нарисовать моё поле",
-    tapCorners: (n: number) => `Нажимайте на каждый угол поля, обходя его по кругу. Углов: ${n}${n < 3 ? " (нужно хотя бы 3)" : ""}.`,
-    zoomFirst: "Сначала приблизьте карту, чтобы увидеть своё поле (кнопка +, колесо мыши или двумя пальцами). Углы ставятся только вблизи.",
-    onMap: "Кнопки «Готово», «Отменить» и «Выйти» — на карте.",
+      "Зелень — это индекс NDVI (без единиц): от 0,1 (голая земля, редкие растения) до 1,0 (густая зелень). Цвета: шкала GIBS MODIS NDVI. Ниже 0 (например, вода) — прозрачно. Облака и снег тоже дают низкие значения.",
+    bothNumbers: "Введите два числа, например 53,2 и 63,6.",
+    outside: (a: number, b: number, c: number, d: number) => `Точка должна быть в пределах ${a}–${b}° с. ш., ${c}–${d}° в. д.`,
+    steps: ["Приблизьте карту (+) до своего поля.", "Отметьте углы поля по кругу (минимум 3).", "Нажмите «Готово»."],
+    drawField: "Нарисовать поле",
+    tapCorners: (n: number) => `Отмечайте углы по кругу. Углов: ${n}${n < 3 ? " (нужно 3)" : ""}.`,
+    zoomFirst: "Приблизьте карту, чтобы ставить углы (+, колесо или два пальца).",
+    onMap: "«Готово», «Отменить», «Выйти» — на карте.",
     finishField: "Готово",
-    undoCorner: "Отменить последний угол",
-    cancelDrawing: "Выйти из рисования",
+    undoCorner: "Отменить угол",
+    cancelDrawing: "Выйти",
     yourField: "Ваше поле",
     ha: "га",
     centre: "Центр поля",
-    centreNote: "Погода берётся для этой точки.",
+    centreNote: "Погода — для этой точки.",
     ns: "с. ш.",
     ew: "в. д.",
-    loading: "Загружаем историю погоды NASA…",
-    check: "Проверить это поле",
+    loading: "Загрузка погоды NASA…",
+    check: "Проверить поле",
     clear: "Очистить",
-    whereWeather: "Откуда берётся погода",
+    whereWeather: "Откуда погода",
     whereWeatherText: (win: string) =>
-      `NASA POWER: среднее по округе в десятки километров вокруг поля, а не только по вашему полю. Для своего поля нужен интернет; без него работают только 4 города из списка. Сезон (${win}) и граница между весенними и осенними заморозками 15 июля выбраны для севера Казахстана; для поля в другом месте сначала проверьте их.`,
-    enterCoords: "Ввести координаты поля",
+      `NASA POWER: среднее по округе в десятки км, а не только по вашему полю. Нужен интернет; без него — только 4 города из списка. Сезон (${win}) и граница весенних и осенних заморозков 15 июля заданы для севера Казахстана; в других местах проверьте их.`,
+    enterCoords: "Ввести координаты",
     lat: "Широта (° с. ш.)",
     lon: "Долгота (° в. д.)",
-    usePoint: "Использовать эту точку",
+    usePoint: "Выбрать точку",
   },
 );
 
@@ -239,7 +231,7 @@ const LON_RANGE: [number, number] = [40, 95];
 /** Accepts "53.2" and "53,2" (comma decimals are common in Kazakhstan and Russia). */
 const parseCoord = (s: string) => (s.trim() === "" ? NaN : Number(s.trim().replace(",", ".")));
 
-/** Draw a field by tapping corners, or type a point. Both lead to "Check this field". */
+/** Draw a field by tapping corners, or type a point. Both lead to "Check field". */
 export function FieldTools({
   drawing,
   draftCount,
@@ -254,6 +246,7 @@ export function FieldTools({
   onCheck,
   onTypedPoint,
   checking,
+  checked = false,
 }: {
   drawing: boolean;
   draftCount: number;
@@ -268,6 +261,8 @@ export function FieldTools({
   onCheck: () => void;
   onTypedPoint: (p: LatLon) => void;
   checking: boolean;
+  /** True once this field's result is on screen: the check button then stops being the next step. */
+  checked?: boolean;
 }) {
   const lang = useLang();
   const t = T[lang];
@@ -313,7 +308,7 @@ export function FieldTools({
               <li key={s}>{s}</li>
             ))}
           </ol>
-          <button ref={startRef} type="button" className={styles.secondary} onClick={onStart}>
+          <button ref={startRef} type="button" className={`${styles.primary} go-next`} onClick={onStart}>
             {t.drawField}
           </button>
         </div>
@@ -357,7 +352,7 @@ export function FieldTools({
             </p>
           </details>
           <div className={styles.row}>
-            <button type="button" className={styles.primary} onClick={onCheck} aria-disabled={checking || undefined}>
+            <button type="button" className={`${styles.primary} ${checking || checked ? "" : "go-next"}`} onClick={onCheck} aria-disabled={checking || undefined}>
               {checking ? t.loading : t.check}
             </button>
             <button type="button" className={styles.secondary} onClick={onClear}>

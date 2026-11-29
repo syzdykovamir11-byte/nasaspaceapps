@@ -402,7 +402,18 @@
 .stepsTitle { margin: 0 0 var(--space-2); font-size: var(--step-1); }
 .stepList { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-2); color: var(--muted); }
 .stepList li::marker { font-weight: 700; }
-.stepNow { color: var(--text); font-weight: 600; }
+.stepNow { margin: var(--space-3) 0 0; color: var(--text); font-weight: 600; }
+
+/* What the app gives: a small, light list (example banner and empty results panel). */
+.getsList {
+  margin: 0 0 var(--space-2);
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+.getsList li::marker { color: var(--accent); }
 
 /* First visit: the Kostanay result is shown as an example until the farmer picks a place. */
 .exampleBanner {

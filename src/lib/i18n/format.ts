@@ -108,17 +108,17 @@ export const WATER_WORD: Record<Lang, Record<"less" | "about the same" | "more" 
  */
 export const OPTION_DISPLAY_TITLE: Record<Lang, Record<keyof (typeof OPTION_TITLE)["en"], string>> = {
   en: {
-    current: OPTION_TITLE.en.current,
-    legume: "Add pea or another legume",
-    water: OPTION_TITLE.en.water,
-    season: "A crop that more often has enough frost-free days",
-    family: "Don't sow related crops one after another",
+    current: "As now",
+    legume: "Add a legume (pea)",
+    water: "Needs less water",
+    season: "Fits between frosts more often",
+    family: "No related crops in a row",
   },
   ru: {
-    current: OPTION_TITLE.ru.current,
-    legume: "Добавить горох или другую бобовую",
-    water: OPTION_TITLE.ru.water,
-    season: "Культура, которой чаще хватает дней без заморозков",
-    family: "Не сеять родственные культуры подряд",
+    current: "Как сейчас",
+    legume: "Добавить бобовую (горох)",
+    water: "Нужно меньше воды",
+    season: "Чаще хватает дней без заморозков",
+    family: "Без родственных культур подряд",
   },
 };

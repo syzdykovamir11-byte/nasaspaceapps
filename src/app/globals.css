@@ -10,6 +10,10 @@
   --border: #dcdcdc;
   --shadow: 0 10px 30px rgb(0 0 0 / 0.14);
   --accent: #111111;
+  /* "Do this next": the one button that moves the farmer to the next step (draw, finish, check). */
+  --go: #1d7a3a;
+  --go-text: #ffffff;
+  --go-ring: rgb(29 122 58 / 0.35);
   --normal: #5a5a5a;
   --normal-bg: #efefee;
   /* Selected place and hover fills: neutral, separate from the "normal" status colour. */
@@ -67,6 +71,9 @@
   --muted: #a8a8a8;
   --border: #2e2e2e;
   --accent: #f2f2f2;
+  --go: #3fbf68;
+  --go-text: #06210f;
+  --go-ring: rgb(63 191 104 / 0.4);
   --normal: #a8a8a8;
   --normal-bg: #232323;
   --selected-bg: #2a2a2a;
@@ -372,3 +379,20 @@ html details:not(.glass-off) > summary { border-radius: 18px; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
+
+/* Next-step button: green fill plus a soft pulse so the farmer sees where to press. The words on the button
+   still say what it does, so colour is not the only signal. */
+.go-next,
+.go-next:hover {
+  border-color: var(--go) !important;
+  background: var(--go) !important;
+  color: var(--go-text) !important;
+  font-weight: 700;
+}
+.go-next:not([aria-disabled="true"]) { animation: go-pulse 2.4s ease-out infinite; }
+@keyframes go-pulse {
+  0% { box-shadow: 0 0 0 0 var(--go-ring); }
+  60% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@media (prefers-reduced-motion: reduce) { .go-next { animation: none !important; } }

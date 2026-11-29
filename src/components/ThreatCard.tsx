@@ -51,10 +51,10 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
   en: {
     dry: {
       title: "Longest dry spell",
-      description: "The most days in a row with almost no rain or snow.",
+      description: "Most days in a row with almost no rain or snow.",
       compare: "the dry spell was this long or longer",
       howWeKnow: (w) =>
-        `Index: CDD, the largest number of consecutive days with precipitation below 1 mm (ETCCDI definition). Counted here only inside the season window (${w}), so spells are cut at its edges.`,
+        `CDD index (ETCCDI): most days in a row with under 1 mm of rain or snow. Counted only inside the season (${w}).`,
       parameter: "PRECTOTCORR (corrected precipitation)",
       unit: (v) => daysWord("en", v),
       unitUpto: (v) => daysWord("en", v),
@@ -66,10 +66,10 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
     frost: {
       title: "Frost days",
-      description: "Days when the air got colder than 0\u00a0°C at some point.",
+      description: "Days when the air fell below 0 °C.",
       compare: "there were this many frost days or more",
       howWeKnow: (w) =>
-        `Index: FD, the count of days when the daily minimum temperature is below 0\u00a0°C (ETCCDI definition). Counted here only inside the season window (${w}), not over the whole year.`,
+        `FD index (ETCCDI): days with a minimum temperature below 0 °C. Counted only inside the season (${w}).`,
       parameter: "T2M_MIN (daily minimum air temperature at 2 m)",
       unit: (v) => daysWord("en", v),
       unitUpto: (v) => daysWord("en", v),
@@ -81,10 +81,10 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
     soil: {
       title: "Soil moisture",
-      description: "How wet the soil around the roots was this season.",
+      description: "How wet the soil was at root depth.",
       compare: "the soil was this dry or drier",
       howWeKnow: (w) =>
-        `Index: the average of NASA POWER daily root-zone soil wetness (GWETROOT) over the season window (${w}). This is a model estimate from the MERRA-2 reanalysis, not a measurement in a field. A lower value is ranked as worse.`,
+        `Average NASA POWER root-zone soil wetness (GWETROOT) over ${w}. A model estimate (MERRA-2), not a field measurement. Lower counts as worse.`,
       parameter: "GWETROOT (root zone soil wetness, 0 to 1, unitless)",
       unit: () => "of 1",
       unitUpto: () => "of 1",
@@ -94,16 +94,16 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       format: (v) => v.toFixed(2),
       provenance: "NASA POWER · Model estimate",
       valueNote: "estimate",
-      dataNote: "It does not show how much water a crop can use in your soil type; a soil test or a moisture probe in the field does that.",
+      dataNote: "It does not show how much water your crop can use. A soil test or moisture probe does.",
     },
   },
   ru: {
     dry: {
       title: "Дольше всего без дождя",
-      description: "Больше всего дней подряд почти без дождя и снега.",
+      description: "Самый долгий период почти без дождя и снега.",
       compare: "период без дождя был таким же или длиннее",
       howWeKnow: (w) =>
-        `Индекс: CDD, наибольшее число дней подряд с осадками меньше 1 мм (определение ETCCDI). Здесь считается только внутри окна сезона (${w}), поэтому периоды обрезаются на его границах.`,
+        `Индекс CDD (ETCCDI): больше всего дней подряд с осадками меньше 1 мм. Считается только внутри сезона (${w}).`,
       parameter: "PRECTOTCORR (скорректированные осадки)",
       unit: (v) => daysWord("ru", v),
       unitUpto: daysUptoRu,
@@ -115,10 +115,10 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
     frost: {
       title: "Дни с заморозком",
-      description: "Дни, когда воздух хоть раз за сутки был холоднее 0\u00a0°C.",
+      description: "Дни, когда воздух опускался ниже 0 °C.",
       compare: "дней с заморозком было столько же или больше",
       howWeKnow: (w) =>
-        `Индекс: FD, число дней, когда суточный минимум температуры ниже 0\u00a0°C (определение ETCCDI). Здесь считается только внутри окна сезона (${w}), а не за весь год.`,
+        `Индекс FD (ETCCDI): дни, когда минимум температуры ниже 0 °C. Считается только внутри сезона (${w}).`,
       parameter: "T2M_MIN (суточный минимум температуры воздуха на высоте 2 м)",
       unit: (v) => daysWord("ru", v),
       unitUpto: daysUptoRu,
@@ -130,20 +130,20 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
     },
     soil: {
       title: "Влажность почвы",
-      description: "Насколько влажной была почва у корней в этом сезоне.",
+      description: "Насколько влажной была почва у корней.",
       compare: "почва была такой же сухой или суше",
       howWeKnow: (w) =>
-        `Индекс: среднее суточной влажности почвы в корневом слое NASA POWER (GWETROOT) за окно сезона (${w}). Это модельная оценка реанализа MERRA-2, а не измерение в поле. Меньшее значение считается худшим.`,
+        `Средняя влажность почвы у корней по NASA POWER (GWETROOT) за ${w}. Это модельная оценка (MERRA-2), а не замер в поле. Меньше — хуже.`,
       parameter: "GWETROOT (влажность почвы в корневом слое, от 0 до 1, без единиц)",
       unit: () => "из 1",
       unitUpto: () => "из 1",
       unitLabel: "шкала 0–1",
       rankOne: "самая сухая почва",
-      metricUnit: () => "из 1 (0 — сухая, 1 — полностью насыщена водой)",
+      metricUnit: () => "из 1 (0 — сухая, 1 — насыщена водой)",
       format: (v) => v.toFixed(2).replace(".", ","),
       provenance: "NASA POWER · Модельная оценка",
       valueNote: "оценка",
-      dataNote: "Это не показывает, сколько воды культура может взять в вашем типе почвы; это покажет анализ почвы или датчик влажности в поле.",
+      dataNote: "Сколько воды доступно культуре, покажет анализ почвы или датчик влажности в поле.",
     },
   },
 };
@@ -153,59 +153,59 @@ const UI = copy(
     forThisPlace: (w: string) => `${w} for this place`,
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
     areaAverage: "Area average",
-    compareSeasons: "Compare with other seasons",
+    compareSeasons: "Other seasons",
     rank: (r: number, of: number, tied: number, rankOne: string) =>
       `Rank ${r} of ${of} seasons${tied > 0 ? `, shared with ${tied} other${tied === 1 ? "" : "s"}` : ""} (1 = ${rankOne}).`,
     worse: (n: number, past: number, others: string, compare: string) => `In ${n} of ${past} other seasons (${others}) ${compare}.`,
     spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
-      `Middle of the other seasons: about ${med} ${medUnit} (from ${min} to ${max} ${maxUnit}).`,
+      `Middle of the other seasons: about ${med} ${medUnit} (${min} to ${max} ${maxUnit}).`,
     medianNote: (others: string) =>
-      `\u201cMiddle\u201d is the median of the other seasons (${others}): the middle value when they are put in order. The range is their lowest and highest value.`,
+      `\u201cMiddle\u201d is the median of the ${others} seasons: the middle value when sorted. The range is lowest to highest.`,
     whatYouCanDo: "What you can do",
     frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
-      `Last spring frost: usually around ${sm}; in 9 of 10 years by ${s9}. First autumn frost: usually around ${am}; in 9 of 10 years on ${a9} or later. (NASA POWER, ${period})`,
+      `Last spring frost: usually around ${sm}, by ${s9} in 9 of 10 years. First autumn frost: usually around ${am}, ${a9} or later in 9 of 10 years (NASA POWER, ${period}).`,
     frostDatesNote:
-      "Frost dates: a day when the air at 2\u00a0m (averaged over the grid cell around the point) was colder than 0\u00a0\u00b0C. \u201cUsually\u201d is the median year. \u201cIn 9 of 10 years\u201d is the 90th percentile for the last spring frost and the 10th percentile for the first autumn frost.",
+      "Frost day: air at 2\u00a0m (grid-cell average) below 0\u00a0\u00b0C. \u201cUsually\u201d is the median year. \u201cIn 9 of 10 years\u201d is the 90th percentile for spring, the 10th for autumn.",
     askAgronomist: "Ask your agronomist",
-    howWeKnow: "More: how we know",
+    howWeKnow: "How we know",
     moreAbout: "Details",
-    actionsTitle: (latest: boolean, year: number) => (latest ? "What you can do this year" : `What could help after a season like ${year}`),
+    actionsTitle: (latest: boolean, year: number) => (latest ? "Tips for this year" : `Tips after a season like ${year}`),
     actionsNone: (latest: boolean, year: number) =>
-      `No extra tips: in ${latest ? "this season" : year} none of the three was among the worst quarter of seasons here (about 1 season in 4). General tips are inside the rows above.`,
+      `No extra tips: in ${latest ? "this season" : year} nothing was in the worst quarter of seasons here. General tips are in the rows above.`,
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
-      `Data: NASA POWER Daily API, parameter ${param}, point ${lat}° N ${lon}° E, ${start} to ${end}, downloaded ${dl}. POWER weather data sits on a ${glat}° latitude by ${glon}° longitude grid, so this describes the surrounding area, not one field.`,
+      `Data: NASA POWER Daily API, ${param}, point ${lat}° N ${lon}° E, ${start} to ${end}, downloaded ${dl}. Grid cell ${glat}° × ${glon}°: the area around, not your field.`,
     colour:
-      "Colour: compared with this place's other seasons since 1981. Among the worst 10% is \u201cUnusual\u201d, among the worst 25% is \u201cWatch\u201d. These cut-offs are a team choice, not a crop-damage threshold.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Each bar is one season; ${year} is highlighted. Tap a bar to open that season.`,
+      "Colour: compared with this place's seasons since 1981. Worst 10% is \u201cUnusual\u201d, worst 25% is \u201cWatch\u201d. We chose these cut-offs; they are not a crop-damage threshold.",
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. One bar is one season; ${year} is highlighted. Tap a bar to open it.`,
   },
   {
     forThisPlace: (w: string) => `${w} для этого места`,
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
-    areaAverage: "Среднее по территории",
-    compareSeasons: "Сравнить с другими сезонами",
+    areaAverage: "Среднее по местности",
+    compareSeasons: "Другие сезоны",
     rank: (r: number, of: number, tied: number, rankOne: string) =>
       `Место ${r} из ${of} сезонов${tied > 0 ? `, наравне ещё с ${tied}` : ""} (1 = ${rankOne}).`,
     worse: (n: number, past: number, others: string, compare: string) => `В ${n} из ${past} других сезонов (${others}) ${compare}.`,
     spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
       `Середина других сезонов: около ${med} ${medUnit} (от ${min} до ${max} ${maxUnit}).`,
     medianNote: (others: string) =>
-      `«Середина» — это медиана других сезонов (${others}): среднее значение, если выстроить их по порядку. Диапазон — их наименьшее и наибольшее значение.`,
+      `«Середина» — медиана сезонов ${others}: значение посередине, если выстроить их по порядку. Диапазон — от наименьшего до наибольшего.`,
     whatYouCanDo: "Что можно сделать",
     frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
-      `Последний весенний заморозок: обычно около ${sm}; в 9 годах из 10 — не позже ${s9}. Первый осенний заморозок: обычно около ${am}; в 9 годах из 10 — ${a9} или позже. (NASA POWER, ${period})`,
+      `Последний весенний заморозок: обычно около ${sm}, в 9 годах из 10 — не позже ${s9}. Первый осенний: обычно около ${am}, в 9 годах из 10 — ${a9} или позже (NASA POWER, ${period}).`,
     frostDatesNote:
-      "Даты заморозков: день, когда воздух на высоте 2 м (среднее по ячейке сетки вокруг точки) был холоднее 0 °C. «Обычно» — медианный год. «В 9 годах из 10» — 90-й процентиль для последнего весеннего заморозка и 10-й процентиль для первого осеннего.",
+      "День с заморозком: воздух на высоте 2 м (среднее по ячейке сетки) ниже 0 °C. «Обычно» — медианный год. «В 9 годах из 10» — 90-й процентиль для весны, 10-й для осени.",
     askAgronomist: "Спросите агронома",
-    howWeKnow: "Подробнее: откуда мы это знаем",
+    howWeKnow: "Откуда мы это знаем",
     moreAbout: "Подробнее",
-    actionsTitle: (latest: boolean, year: number) => (latest ? "Что можно сделать в этом году" : `Что могло бы помочь после такого сезона, как ${year}`),
+    actionsTitle: (latest: boolean, year: number) => (latest ? "Советы на этот год" : `Советы после такого сезона, как ${year}`),
     actionsNone: (latest: boolean, year: number) =>
-      `Дополнительных советов нет: ${latest ? "в этом сезоне" : `в ${year} году`} ни один из трёх показателей не попал в худшую четверть сезонов здесь (примерно 1 сезон из 4). Общие советы — внутри строк выше.`,
+      `Особых советов нет: ${latest ? "в этом сезоне" : `в ${year} году`} ни один показатель не попал в худшую четверть сезонов здесь. Общие советы — в строках выше.`,
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
-      `Данные: NASA POWER Daily API, параметр ${param}, точка ${lat}° с. ш. ${lon}° в. д., с ${start} по ${end}, загружено ${dl}. Погода POWER задана на сетке ${glat}° по широте на ${glon}° по долготе, поэтому это описание окружающей территории, а не одного поля.`,
+      `Данные: NASA POWER Daily API, ${param}, точка ${lat}° с. ш. ${lon}° в. д., с ${start} по ${end}, загружено ${dl}. Ячейка сетки ${glat}° × ${glon}°: это местность вокруг, а не ваше поле.`,
     colour:
-      "Цвет: сравнение с другими сезонами этого места с 1981 года. Среди худших 10% — «Необычно», среди худших 25% — «Внимание». Эти пороги выбрала команда; это не порог повреждения посевов.",
-    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Нажмите на столбик, чтобы открыть тот сезон.`,
+      "Цвет: сравнение с сезонами этого места с 1981 года. Худшие 10% — «Необычно», худшие 25% — «Внимание». Эти пороги выбрали мы; это не порог вреда посевам.",
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Нажмите на столбик, чтобы открыть его.`,
   },
 );
 

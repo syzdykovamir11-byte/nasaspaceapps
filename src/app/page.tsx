@@ -41,69 +41,68 @@ const T = copy(
     loadingMap: "Loading map…",
     mapUnavailable: "Map unavailable",
     yourField: "Your field",
-    crosses: "The lines cross. Tap the corners in order around the field, or undo the last ones.",
-    tooSmall: "This is too small for a field. Put the corners further apart.",
-    loadingPower: "Loading NASA POWER data…",
+    crosses: "The lines cross. Tap the corners in order, or undo.",
+    tooSmall: "Too small for a field. Spread the corners out.",
+    loadingPower: "Loading NASA weather…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Season ${year}${latest ? " (latest)" : ""} for ${place}. ${parts}`,
     chooseLocation: "Where is your field?",
     tryAgain: "Try again",
     noPlaces: "No places available.",
-    trySaved: "Choose the town nearest to you, or draw your field on the map.",
+    trySaved: "Pick the nearest town or draw your field.",
     mapView: "Map view",
-    imageryFallback: "Satellite pictures need the internet, so the plain map is shown. The towns in the list work without the internet.",
+    imageryFallback: "No internet for satellite images, so the plain map is shown. Towns work offline.",
     prevSeason: "Previous season",
     nextSeason: "Next season",
     season: "Season",
     latest: " (latest)",
     backTo: (y: number) => `Back to ${y}`,
-    steps: [
-      "Choose your place on the left: a nearby town, or draw your own field.",
-      "See how this season's weather compares with every season here since 1981.",
-      "Compare crop rotations for that place.",
+    getsTitle: "You will see:",
+    gets: [
+      "How the season went: dry spells, frost, soil moisture",
+      "When to sow: frost risk in past years",
+      "Which crops more often fit between frosts",
     ],
-    stepsTitle: "Three steps",
-    notEnough: "There are not enough complete seasons in the data for this place to compare.",
+    startHint: "Start: choose a town or draw your field.",
+    notEnough: "Not enough full seasons here to compare.",
     pastSeason: " · Past season",
-    areaNote: (since: number) =>
-      `Weather for the area around the point, not only your field. Compared with every season here since ${since}.`,
-    sourceLine: (through: string) => `Source: NASA POWER (a NASA calculation for the area), data through ${through}`,
+    areaNote: (since: number) => `Weather for the area, not just your field. Compared with every season since ${since}.`,
+    sourceLine: (through: string) => `Source: NASA POWER, data to ${through}`,
     seasonEnded: " · Season over",
-    seasonSoFar: (through: string) => ` · Season in progress: counted to ${through}, numbers may still change`,
-    compareCrops: "Compare crop rotations",
-    fieldHealth: "How this season went",
-    monthly: "A usual year, month by month",
-    noTypicalYear: "No complete calendar year in the data for this place, so there is no typical-year table.",
+    seasonSoFar: (through: string) => ` · Season in progress: counted to ${through}, may still change`,
+    compareCrops: "Compare crops",
+    fieldHealth: "How the season went",
+    monthly: "A usual year by month",
+    noTypicalYear: "No full year in the data here, so no usual-year table.",
     sourcesTitle: "Where the numbers come from",
-    sourcesIntro: "This page is for checking, by you or your agronomist.",
+    sourcesIntro: "For checking, by you or your agronomist.",
     sourcesMain: (since: string | null) => [
-      `Weather and soil moisture: NASA POWER, a NASA calculation for the area around the point, day by day${since ? ` since ${since}` : ""}.`,
-      "Crops (how long they grow, how much water they need, nitrogen): the FAO guide (the UN food and agriculture organisation) and the Government of Saskatchewan.",
-      "Land condition: Kazakhstan's official national environment report (Ministry of Ecology) and UN land data (UNCCD).",
+      `Weather and soil moisture: NASA POWER, NASA's daily estimate for the area${since ? ` since ${since}` : ""}.`,
+      "Crops (growing days, water, nitrogen): FAO (UN) and the Government of Saskatchewan.",
+      "Land condition: Kazakhstan's national environment report (Ministry of Ecology) and UN land data (UNCCD).",
     ],
     adviceSources: "Where the tips come from",
     cropSources: "Where the crop data comes from",
     landSources: "Where the land figures come from",
     read: "checked",
-    limits: "Weather alone cannot tell whether crops were damaged. Check the field yourself.",
-    notKnow: "What this tool does not know",
-    notKnowItems: (ns: number, ew: number) => [
-      `Your field itself. Every number is the average over about ${ns} × ${ew} km around the point, so a hollow, a slope or a lake nearby is not seen.`,
-      "Measurements at your farm. NASA POWER weather is a model estimate (MERRA-2 reanalysis), compared with one weather station (Kustanai) near one demo place, not measured in your field.",
-      "Crop damage or yield. “Unusual” means unusual for this place since 1981, not that crops were harmed.",
-      "Soil type, pests, prices and markets. There is no data for these in the tool.",
-      "The future. It counts past seasons; it is not a forecast.",
+    limits: "Weather alone cannot show crop damage. Check the field.",
+    notKnow: "What we don't know",
+    notKnowItems: (ns: number, ew: number, since: number) => [
+      `Your field. Numbers are averages over about ${ns} × ${ew} km, so a hollow, slope or lake nearby is not seen.`,
+      "Measurements on your farm. NASA POWER is a model estimate (MERRA-2 reanalysis), checked against one station (Kustanai).",
+      `Crop damage or yield. “Unusual” means unusual here since ${since}, not that crops were harmed.`,
+      "Soil type, pests, prices, markets: no data.",
+      "The future. Past seasons only; not a forecast.",
     ],
     tabSeason: "Season",
     tabCrops: "Crops",
     tabSources: "Sources",
-    placesAndMap: "Places and map settings",
-    lead: "See how this season's weather around you compares with every season since 1981, and compare crops before sowing.",
-    exampleTitle: (place: string) => `This is an example: ${place}.`,
-    exampleText: "Choose the town nearest to you, or draw your own field on the map.",
+    placesAndMap: "Places and map",
+    lead: "Weather around your field since 1981, in plain words.",
+    exampleTitle: (place: string) => `Example: ${place}.`,
     exampleButton: "Choose my place",
-    footer: "Use these results with local agricultural advice.",
+    footer: "Use with local farming advice.",
     imagery: "Imagery",
-    zoomIn: "Zoom in (+), then tap the corners of your field",
+    zoomIn: "Zoom in (+), then tap the field corners",
     corners: (n: number) => `${n} ${plural("en", n, ["corner", "corners"])}`,
     finishField: "Finish field",
     undo: "Undo",
@@ -112,80 +111,79 @@ const T = copy(
     results: "Results",
     changeLocation: "Change location",
     yourSeason: "Your season",
-    chooseFirstCrops: "Choose a place or check your field first.",
+    chooseFirstCrops: "Choose a place first.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
-        ? `Could not load ${what === "places" ? "the list of towns" : "the weather for this place"}. Check the internet and try again.`
-        : `${what === "places" ? "The list of towns" : "The weather data for this place"} came back unusable. Try again later.`,
+        ? `Could not load ${what === "places" ? "the towns" : "the weather here"}. Check the internet and try again.`
+        : `${what === "places" ? "The town list" : "The weather data"} came back broken. Try later.`,
     more: "More",
   },
   {
     loadingMap: "Загрузка карты…",
     mapUnavailable: "Карта недоступна",
     yourField: "Ваше поле",
-    crosses: "Линии пересекаются. Отмечайте углы по порядку вокруг поля или отмените последние.",
-    tooSmall: "Слишком маленький контур для поля. Поставьте углы дальше друг от друга.",
-    loadingPower: "Загрузка данных NASA POWER…",
+    crosses: "Линии пересекаются. Ставьте углы по порядку или отмените.",
+    tooSmall: "Слишком мало для поля. Раздвиньте углы.",
+    loadingPower: "Загрузка погоды NASA…",
     status: (year: number, latest: boolean, place: string, parts: string) => `Сезон ${year}${latest ? " (последний)" : ""}, ${place}. ${parts}`,
     chooseLocation: "Где ваше поле?",
     tryAgain: "Попробовать снова",
     noPlaces: "Нет доступных мест.",
-    trySaved: "Выберите ближайший к вам город или нарисуйте своё поле на карте.",
+    trySaved: "Выберите ближайший город или нарисуйте поле.",
     mapView: "Вид карты",
-    imageryFallback: "Для спутниковых снимков нужен интернет, поэтому показана обычная карта. Города из списка работают без интернета.",
+    imageryFallback: "Для снимков нужен интернет, поэтому показана обычная карта. Города работают без интернета.",
     prevSeason: "Предыдущий сезон",
     nextSeason: "Следующий сезон",
     season: "Сезон",
     latest: " (последний)",
     backTo: (y: number) => `Вернуться к ${y}`,
-    steps: [
-      "Выберите место слева: ближайший город или своё поле.",
-      "Посмотрите, как погода этого сезона отличается от всех сезонов здесь с 1981 года.",
-      "Сравните севообороты для этого места.",
+    getsTitle: "Вы увидите:",
+    gets: [
+      "Каким был сезон: сухие периоды, заморозки, влага в почве",
+      "Когда сеять: риск заморозков по прошлым годам",
+      "Каким культурам чаще хватает дней без заморозков",
     ],
-    stepsTitle: "Три шага",
-    notEnough: "Для этого места в данных недостаточно полных сезонов для сравнения.",
+    startHint: "Начните: выберите город или нарисуйте поле.",
+    notEnough: "Мало полных сезонов для сравнения.",
     pastSeason: " · Прошлый сезон",
-    areaNote: (since: number) =>
-      `Погода по округе вокруг точки, не только по вашему полю. Сравнение со всеми сезонами здесь с ${since} года.`,
-    sourceLine: (through: string) => `Источник: NASA POWER (расчёт NASA по округе), данные по ${through}`,
+    areaNote: (since: number) => `Погода по округе, а не только по полю. Сравнение со всеми сезонами с ${since} года.`,
+    sourceLine: (through: string) => `Источник: NASA POWER, данные по ${through}`,
     seasonEnded: " · Сезон завершён",
-    seasonSoFar: (through: string) => ` · Сезон идёт: посчитано по ${through}, цифры ещё могут измениться`,
-    compareCrops: "Сравнить севообороты",
-    fieldHealth: "Как прошёл этот сезон",
+    seasonSoFar: (through: string) => ` · Сезон идёт: посчитано по ${through}, цифры могут измениться`,
+    compareCrops: "Сравнить культуры",
+    fieldHealth: "Как прошёл сезон",
     monthly: "Обычный год по месяцам",
-    noTypicalYear: "Для этого места в данных нет полного календарного года, поэтому таблицы типичного года нет.",
-    sourcesTitle: "Откуда берутся цифры",
-    sourcesIntro: "Эта страница для проверки — вам или вашему агроному.",
+    noTypicalYear: "В данных нет полного года, поэтому таблицы нет.",
+    sourcesTitle: "Откуда цифры",
+    sourcesIntro: "Для проверки — вам или агроному.",
     sourcesMain: (since: string | null) => [
-      `Погода и влажность почвы: NASA POWER — расчёт NASA по округе вокруг точки, по дням${since ? ` с ${since}` : ""}.`,
-      "Культуры (сколько растут, сколько воды нужно, азот): справочник FAO (продовольственная организация ООН) и правительство Саскачевана.",
-      "Состояние земель: официальный национальный доклад об окружающей среде Казахстана (Министерство экологии) и данные ООН о землях (UNCCD).",
+      `Погода и влажность почвы: NASA POWER — расчёт NASA по округе, по дням${since ? ` с ${since}` : ""}.`,
+      "Культуры (срок роста, вода, азот): ФАО ООН и правительство Саскачевана.",
+      "Состояние земель: национальный доклад об окружающей среде Казахстана (Минэкологии) и данные ООН (UNCCD).",
     ],
     adviceSources: "Откуда советы",
     cropSources: "Откуда данные о культурах",
     landSources: "Откуда цифры о землях",
     read: "проверено",
-    limits: "Одна погода не скажет, пострадали ли посевы. Проверьте поле сами.",
-    notKnow: "Чего этот инструмент не знает",
-    notKnowItems: (ns: number, ew: number) => [
-      `Самого вашего поля. Каждое число — среднее по округе примерно ${ns} × ${ew} км вокруг точки, поэтому низина, склон или озеро рядом не видны.`,
-      "Замеров в вашем хозяйстве. Погода NASA POWER — модельная оценка (реанализ MERRA-2), сверенная с одной метеостанцией (Кустанай) у одного из демо-мест, а не замер на вашем поле.",
-      "Повреждений посевов и урожая. «Необычно» значит необычно для этого места с 1981 года, а не что посевы пострадали.",
-      "Типа почвы, вредителей, цен и рынков. Данных о них в инструменте нет.",
-      "Будущего. Здесь считаются прошлые сезоны; это не прогноз.",
+    limits: "По погоде не видно, пострадали ли посевы. Проверьте поле.",
+    notKnow: "Чего мы не знаем",
+    notKnowItems: (ns: number, ew: number, since: number) => [
+      `Ваше поле. Цифры — среднее примерно по ${ns} × ${ew} км, поэтому низину, склон или озеро рядом не видно.`,
+      "Замеры в хозяйстве. NASA POWER — модельная оценка (реанализ MERRA-2), сверенная с одной станцией (Кустанай).",
+      `Вред посевам и урожай. «Необычно» — необычно здесь с ${since} года, а не вред посевам.`,
+      "Тип почвы, вредители, цены, рынки: данных нет.",
+      "Будущее. Только прошлые сезоны, это не прогноз.",
     ],
     tabSeason: "Сезон",
     tabCrops: "Культуры",
     tabSources: "Источники",
-    placesAndMap: "Места и настройки карты",
-    lead: "Посмотрите, как погода в вашей округе в этом сезоне отличается от всех сезонов с 1981 года, и сравните культуры перед посевом.",
-    exampleTitle: (place: string) => `Это пример: ${place}.`,
-    exampleText: "Выберите ближайший к вам город или нарисуйте своё поле на карте.",
+    placesAndMap: "Места и карта",
+    lead: "Погода у вашего поля с 1981 года — простыми словами.",
+    exampleTitle: (place: string) => `Пример: ${place}.`,
     exampleButton: "Выбрать своё место",
-    footer: "Используйте эти результаты вместе с советами местных агрономов.",
+    footer: "Сверяйтесь с местными агрономами.",
     imagery: "Снимки",
-    zoomIn: "Приблизьте карту (+), затем отметьте углы поля",
+    zoomIn: "Приблизьте (+) и отметьте углы поля",
     corners: (n: number) => `${n} ${plural("ru", n, ["угол", "угла", "углов"])}`,
     finishField: "Готово",
     undo: "Отменить",
@@ -194,11 +192,11 @@ const T = copy(
     results: "Результаты",
     changeLocation: "Сменить место",
     yourSeason: "Ваш сезон",
-    chooseFirstCrops: "Сначала выберите место или проверьте своё поле.",
+    chooseFirstCrops: "Сначала выберите место.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
-        ? `Не удалось загрузить ${what === "places" ? "список городов" : "погоду для этого места"}. Проверьте интернет и попробуйте снова.`
-        : `${what === "places" ? "Список городов пришёл" : "Данные о погоде для этого места пришли"} в непригодном виде. Попробуйте позже.`,
+        ? `Не удалось загрузить ${what === "places" ? "города" : "погоду"}. Проверьте интернет и попробуйте снова.`
+        : `${what === "places" ? "Список городов пришёл" : "Погода пришла"} с ошибкой. Попробуйте позже.`,
     more: "Подробнее",
   },
 );
@@ -421,7 +419,7 @@ export default function Home() {
     return { layer, ...d, url: gibsTileUrl(layer, d.date), detail };
   })();
 
-  /** A new or changed field is only checked when the farmer presses "Check this field". */
+  /** A new or changed field is only checked when the farmer presses "Check field". */
   function replaceField(next: typeof field) {
     setField(next);
     if (selected === "field") setSelected(null);
@@ -612,6 +610,7 @@ export default function Home() {
             onCheck={checkField}
             onTypedPoint={(c) => replaceField({ ring: null, center: c, areaHa: null })}
             checking={selected === "field" && series?.state === "loading"}
+            checked={selected === "field" && series?.state === "ready"}
           />
         </>
       )}
@@ -715,18 +714,22 @@ export default function Home() {
     </div>
   );
 
+  // What the farmer gets from the app: shown on the first-visit example and on the empty results panel.
+  const getsList = (
+    <ul className={styles.getsList}>
+      {t.gets.map((g) => (
+        <li key={g}>{g}</li>
+      ))}
+    </ul>
+  );
+
   const seasonPanel = (
     <>
       {!series && (
         <div className={styles.stepsBox}>
-          <h2 className={styles.stepsTitle}>{t.stepsTitle}</h2>
-          <ol className={styles.stepList}>
-            {t.steps.map((step, i) => (
-              <li key={i} className={i === 0 ? styles.stepNow : undefined}>
-                {step}
-              </li>
-            ))}
-          </ol>
+          <h2 className={styles.stepsTitle}>{t.getsTitle}</h2>
+          {getsList}
+          <p className={styles.stepNow}>{t.startHint}</p>
         </div>
       )}
       {series?.state === "loading" && <p>{t.loadingPower}</p>}
@@ -791,7 +794,7 @@ export default function Home() {
           <details className={styles.more}>
             <summary>{t.notKnow}</summary>
             <ul className={styles.notKnow}>
-              {t.notKnowItems(Math.round(cell.northSouth), Math.round(cell.eastWest)).map((item) => (
+              {t.notKnowItems(Math.round(cell.northSouth), Math.round(cell.eastWest), summary.years[0]!).map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
@@ -875,7 +878,7 @@ export default function Home() {
               {mapZoom < MIN_DRAW_ZOOM ? t.zoomIn : T[lang].corners(draft.length)}
               {drawError ? ` · ${drawError}` : ""}
             </p>
-            <button type="button" className={styles.drawPrimary} onClick={finishDrawing} aria-disabled={draft.length < 3 || undefined}>
+            <button type="button" className={`${styles.drawPrimary} ${draft.length >= 3 ? "go-next" : ""}`} onClick={finishDrawing} aria-disabled={draft.length < 3 || undefined}>
               {t.finishField}
             </button>
             <button type="button" className={styles.drawSecondary} onClick={() => setDraft((d) => d.slice(0, -1))} aria-disabled={draft.length === 0 || undefined}>
@@ -912,7 +915,8 @@ export default function Home() {
         </p>
         {example && selectedPoint ? (
           <div className={styles.exampleBanner} role="note">
-            <p><strong>{t.exampleTitle(placeLabel(lang, selectedPoint.id, selectedPoint.label))}</strong> {t.exampleText}</p>
+            <p><strong>{t.exampleTitle(placeLabel(lang, selectedPoint.id, selectedPoint.label))}</strong> {t.getsTitle}</p>
+            {getsList}
             <button type="button" className={styles.changeLocation} onClick={focusPlaces}>{t.exampleButton}</button>
           </div>
         ) : selectedPoint && (

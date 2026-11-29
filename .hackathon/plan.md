@@ -180,3 +180,16 @@ About 13 files, copy-heavy, no new data, no new dependency. Roughly 4–6 hours 
 - Vercel (Hobby) blocks git-triggered deploys when the commit author is not the account owner. Commits signed "Field Tracker team" were BLOCKED, so production stayed on an old build.
 - Fix: this repo's git author is the owner's GitHub noreply address (set in the repo's local git config, not globally). Two blocked builds were redeployed by hand through Vercel before that.
 - The AI summary route retries Gemini on 429/5xx (production saw 503 "overloaded").
+
+## 2026-11-29: answer first, then details (user list, approved choices)
+
+User decisions (29 Nov): AI summary moves to the top of the Crops tab; village search from our own offline list (GeoNames, CC BY); English stays the main language, add Kazakh (ru/kk browsers get their language, others English).
+
+1. Text shorter and simpler on every screen (in progress), green "next step" buttons (done: draw, finish, check).
+2. When to sow: drag the black bar to move the sowing date, drag its right end to change days, −/+ buttons next to both sliders, arrow keys on the bar.
+3. Top of the Season tab: 3 plain conclusions from computed data only — how the season went, sowing ("in 9 of 10 years the last spring frost was over by {date}" — never "safe"), frost-free days (middle of 1981–2025, with range). Level words get a one-line meaning: Unusual ≈ "happens about 1 season in 10 here", Watch ≈ "about 1 in 4" (these restate the 10% / 25% cut-offs).
+4. Crops tab: AI summary first; offline it shows a plain one-line fallback; cards stay the source of truth.
+5. "?" next to unfamiliar words (frost-free days, soil moisture, plant greenness, rotation, legume, 9 of 10 years): one-sentence explanation in a small popover. One accuracy line on the main screen: "NASA data for the area, not your exact field. Check with an agronomist."
+6. Place: "My location" button (browser geolocation, asks permission; denied → plain message, list and drawing still work). Village search: a build script fetches GeoNames KZ populated places for the 3 northern regions once, saves a small JSON in data/ (name EN/RU/KK, lat, lon, region); search is local. A found village is checked live (NASA POWER), like a typed point.
+7. Kazakh: Lang = en | ru | kk; every copy object gets a kk version; AI summary asked in Kazakh. Machine-written by me — needs a native speaker's check before it is shown to judges as final.
+Checks: typecheck, lint, tests, browser EN/RU/KK at phone and desktop width, independent diff review.

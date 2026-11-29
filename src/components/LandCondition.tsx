@@ -17,42 +17,40 @@ const REGION_TITLE: Record<RegionId, { en: string; ru: string }> = {
 const T = copy(
   {
     title: (region: string) => `Land in ${region}`,
-    leadShare: (share: string) => `About ${share}% of the region's arable land has erosion`,
-    leadHa: (eroded: string) => `${eroded} thousand ha of the region's arable land has erosion`,
-    asOfCalc: "we calculated it from official data as of 1 November 2022",
-    asOf: "official data as of 1 November 2022",
-    notYours: "This is not about your field.",
+    leadShare: (share: string) => `About ${share}% of the region's cropland is eroded`,
+    leadHa: (eroded: string) => `${eroded} thousand ha of the region's cropland is eroded`,
+    asOfCalc: "our calculation from official data, 1 November 2022",
+    asOf: "official data, 1 November 2022",
+    notYours: "Whole region, not your field.",
     more: "More",
-    official: "Official data: Ministry of Ecology's national environment report, as of 1 November 2022.",
+    official: "Source: Ministry of Ecology national report, as of 1 November 2022.",
     arable: (eroded: string, share: string | null, arable: string | null) =>
-      `Arable land with erosion: ${eroded} thousand ha${share && arable ? `, about ${share}% of all arable land in the region (${arable} thousand ha; we calculated the percentage)` : ""}.`,
-    degree: (slight: string, strong: string) => `Mostly slight: ${slight} thousand ha slight, ${strong} thousand ha medium and strong.`,
+      `Eroded cropland: ${eroded} thousand ha${share && arable ? `, about ${share}% of ${arable} thousand ha of cropland (our calculation)` : ""}.`,
+    degree: (slight: string, strong: string) => `Mostly slight: ${slight} thousand ha slight, ${strong} thousand ha medium or strong.`,
     farmland: (all: string, water: string, wind: string) =>
-      `All farmland with erosion: ${all} thousand ha (washed away by water ${water}, blown away by wind ${wind}).`,
-    national: (pct: string) => `For comparison, all of Kazakhstan: ${pct}% of land degraded (2019).`,
-    note: "These are totals for the whole region; they do not describe your own field.",
+      `All eroded farmland: ${all} thousand ha (by water ${water}, by wind ${wind}).`,
+    national: (pct: string) => `All of Kazakhstan: ${pct}% of land degraded (2019).`,
     noRegion:
-      "This tool has official land figures only for the regions of the saved towns (Akmola, Kostanay, North Kazakhstan), not for a field you draw on the map. Pick one of the saved towns to see them.",
+      "Land figures exist only for the saved towns' regions (Akmola, Kostanay, North Kazakhstan), not for a drawn field. Pick a saved town.",
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
   },
   {
     title: (region: string) => `Земли ${region}`,
-    leadShare: (share: string) => `Около ${share}% пашни области затронуто эрозией`,
-    leadHa: (eroded: string) => `${eroded} тыс. га пашни области затронуто эрозией`,
-    asOfCalc: "посчитано нами по официальным данным на 1 ноября 2022 г.",
+    leadShare: (share: string) => `Около ${share}% пашни области — с эрозией`,
+    leadHa: (eroded: string) => `${eroded} тыс. га пашни области — с эрозией`,
+    asOfCalc: "наш расчёт по официальным данным на 1 ноября 2022 г.",
     asOf: "официальные данные на 1 ноября 2022 г.",
-    notYours: "Это не описание вашего поля.",
+    notYours: "Это вся область, а не ваше поле.",
     more: "Подробнее",
-    official: "Официальные данные: национальный доклад Минэкологии, на 1 ноября 2022 г.",
+    official: "Источник: национальный доклад Минэкологии, на 1 ноября 2022 г.",
     arable: (eroded: string, share: string | null, arable: string | null) =>
-      `Пашня с эрозией: ${eroded} тыс. га${share && arable ? `, около ${share}% всей пашни области (${arable} тыс. га; процент посчитали мы)` : ""}.`,
-    degree: (slight: string, strong: string) => `В основном слабая: ${slight} тыс. га слабая, ${strong} тыс. га средняя и сильная.`,
+      `Пашня с эрозией: ${eroded} тыс. га${share && arable ? `, около ${share}% из ${arable} тыс. га пашни (наш расчёт)` : ""}.`,
+    degree: (slight: string, strong: string) => `В основном слабая: ${slight} тыс. га слабая, ${strong} тыс. га средняя или сильная.`,
     farmland: (all: string, water: string, wind: string) =>
       `Все с/х угодья с эрозией: ${all} тыс. га (смыв водой ${water}, выдувание ветром ${wind}).`,
-    national: (pct: string) => `Для сравнения, весь Казахстан: ${pct}% земель деградировано (2019).`,
-    note: "Это итоги по всей области; они не описывают ваше поле.",
+    national: (pct: string) => `Весь Казахстан: ${pct}% земель деградировано (2019).`,
     noRegion:
-      "В этом инструменте официальные данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для поля, нарисованного на карте. Выберите один из сохранённых городов, чтобы их увидеть.",
+      "Данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для нарисованного поля. Выберите сохранённый город.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
 );
@@ -109,7 +107,6 @@ export function LandCondition({ placeId }: { placeId: string }) {
             {t.national(n(KZ_DEGRADED_SHARE_2019))} <Src tag="L2" />
           </li>
         </ul>
-        <p>{t.note}</p>
       </details>
     </section>
   );
@@ -131,8 +128,8 @@ export function LandSources({ readLabel }: { readLabel: string }) {
             , {s.publisher}, {readLabel} {fullDate(lang, s.read)}.
             {tag === "L3" &&
               (lang === "ru"
-                ? " Только для справки: значения повторяются годами, по Костанайской области необъяснимый скачок в 2023 году, а данные 2025 года — из нового частичного обследования; в результатах не используются."
-                : " For reference only: values repeat over many years, Kostanay jumps without explanation in 2023, and 2025 comes from a new partial survey; not used in the results.")}
+                ? " Только для справки, в результатах не используется: значения годами повторяются, по Костанайской области скачок в 2023 году без объяснения, 2025 год — новое частичное обследование."
+                : " Reference only, not used in results: values repeat for years, Kostanay jumps in 2023 without explanation, 2025 is a new partial survey.")}
           </li>
         );
       })}

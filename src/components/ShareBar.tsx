@@ -7,19 +7,19 @@ import styles from "./ShareBar.module.css";
 const T = copy(
   {
     title: "For your agronomist",
-    lead: "One page for your agronomist: the place, the season, sowing dates, crop rotations, what this tool does not know, and the sources. Print it or send a link.",
-    print: "Print or save as PDF",
+    lead: "One page: place, season, sowing dates, rotations, what the tool does not know, sources.",
+    print: "Print or PDF",
     copyLink: "Copy link",
-    copied: "Link copied. It opens this place, season and rotation.",
-    copyFailed: "Could not copy. Select the link below and copy it.",
+    copied: "Copied. Opens this place, season and rotation.",
+    copyFailed: "Could not copy. Copy the link below.",
   },
   {
     title: "Для агронома",
-    lead: "Одна страница для агронома: место, сезон, сроки сева, севооборот, чего этот инструмент не знает, и источники. Распечатайте или отправьте ссылку.",
+    lead: "Одна страница: место, сезон, сроки сева, севооборот, чего инструмент не знает, источники.",
     print: "Печать или PDF",
-    copyLink: "Скопировать ссылку",
-    copied: "Ссылка скопирована. Она открывает это место, сезон и севооборот.",
-    copyFailed: "Не удалось скопировать. Выделите ссылку ниже и скопируйте её.",
+    copyLink: "Копировать ссылку",
+    copied: "Скопировано. Откроет это место, сезон и севооборот.",
+    copyFailed: "Не скопировалось. Скопируйте ссылку ниже.",
   },
 );
 
