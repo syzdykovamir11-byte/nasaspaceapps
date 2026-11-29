@@ -101,3 +101,24 @@ export const WATER_WORD: Record<Lang, Record<"less" | "about the same" | "more" 
   en: { less: "less", "about the same": "about the same", more: "more", unknown: "unknown" },
   ru: { less: "меньше", "about the same": "примерно столько же", more: "больше", unknown: "неизвестно" },
 };
+
+/**
+ * Plain option titles for the screen and the print sheet. OPTION_TITLE above stays as it is, because buildFacts
+ * sends it to the AI summary and those facts must not change.
+ */
+export const OPTION_DISPLAY_TITLE: Record<Lang, Record<keyof (typeof OPTION_TITLE)["en"], string>> = {
+  en: {
+    current: OPTION_TITLE.en.current,
+    legume: "Add pea or another legume",
+    water: OPTION_TITLE.en.water,
+    season: "A crop that more often has enough frost-free days",
+    family: "Don't sow related crops one after another",
+  },
+  ru: {
+    current: OPTION_TITLE.ru.current,
+    legume: "Добавить горох или другую бобовую",
+    water: OPTION_TITLE.ru.water,
+    season: "Культура, которой чаще хватает дней без заморозков",
+    family: "Не сеять родственные культуры подряд",
+  },
+};

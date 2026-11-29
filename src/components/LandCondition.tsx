@@ -32,7 +32,7 @@ const T = copy(
     national: (pct: string) => `For comparison, all of Kazakhstan: ${pct}% of land degraded (2019).`,
     note: "These are totals for the whole region; they do not describe your own field.",
     noRegion:
-      "Official land figures exist only for the regions of the saved towns, not for a field you draw on the map. Pick one of the saved towns to see them.",
+      "This tool has official land figures only for the regions of the saved towns (Akmola, Kostanay, North Kazakhstan), not for a field you draw on the map. Pick one of the saved towns to see them.",
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
   },
   {
@@ -52,7 +52,7 @@ const T = copy(
     national: (pct: string) => `Для сравнения, весь Казахстан: ${pct}% земель деградировано (2019).`,
     note: "Это итоги по всей области; они не описывают ваше поле.",
     noRegion:
-      "Официальные данные о землях есть только для областей сохранённых городов, а не для поля, нарисованного на карте. Выберите один из сохранённых городов, чтобы их увидеть.",
+      "В этом инструменте официальные данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для поля, нарисованного на карте. Выберите один из сохранённых городов, чтобы их увидеть.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
 );

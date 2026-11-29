@@ -11,7 +11,7 @@ import type { PowerSeries } from "@/lib/power/types";
 import { buildFacts } from "@/lib/ai/summary";
 import { RotationSummary } from "./RotationSummary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
-import { cropName, OPTION_TITLE, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
+import { cropName, OPTION_DISPLAY_TITLE, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
 import styles from "./RotationSection.module.css";
 
 export const ROTATION_YEARS = 3;
@@ -32,31 +32,10 @@ const yearsN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["year
 const daysN = (lang: Lang, n: number) => plural(lang, n, lang === "en" ? ["day", "days"] : ["дня", "дней", "дней"]);
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/**
- * Plain option titles for the screen only. OPTION_TITLE in format.ts stays as it is, because buildFacts
- * sends it to the AI summary and those facts must not change.
- */
-const DISPLAY_TITLE: Record<Lang, Record<OptionKind, string>> = {
-  en: {
-    current: OPTION_TITLE.en.current,
-    legume: "Add pea or another legume",
-    water: OPTION_TITLE.en.water,
-    season: "A crop that more often has enough frost-free days",
-    family: "Don't sow related crops one after another",
-  },
-  ru: {
-    current: OPTION_TITLE.ru.current,
-    legume: "Добавить горох или другую бобовую",
-    water: OPTION_TITLE.ru.water,
-    season: "Культура, которой чаще хватает дней без заморозков",
-    family: "Не сеять родственные культуры подряд",
-  },
-};
-
 const T = copy(
   {
     priority: { soil: "Improve soil", water: "Save water" } as Record<Priority, string>,
-    title: DISPLAY_TITLE.en,
+    title: OPTION_DISPLAY_TITLE.en,
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
     days: "days",
     compare: "Compare rotations",
@@ -185,7 +164,7 @@ const T = copy(
   },
   {
     priority: { soil: "Улучшить почву", water: "Сэкономить воду" } as Record<Priority, string>,
-    title: DISPLAY_TITLE.ru,
+    title: OPTION_DISPLAY_TITLE.ru,
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
     days: "дней",
     compare: "Сравнение севооборотов",
@@ -512,7 +491,7 @@ function OptionList({ options, period, cellText }: { options: RotationOption[]; 
   // The quick-comparison values, shown on every button so options compare without opening them.
   const chips = (o: RotationOption): string[] => {
     const known = o.evaluation.fits.filter((f) => f.fitsYears !== null);
-    const worst = known.length ? known.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a)) : null;
+    const worst = known.length ? known.reduce((a, b) => (b.fitsYears! < a.fitsYears! || (b.fitsYears === a.fitsYears && (b.days ?? 0) > (a.days ?? 0)) ? b : a)) : null;
     const unknown = o.evaluation.fits.some((f) => f.fitsYears === null && f.crop.group !== "fallow");
     return [
       worst ? t.chipFrost(unknown, worst.fitsYears!, worst.totalYears) : t.chipFrostUnknown,
@@ -627,7 +606,7 @@ function OptionCard({ option: o, period, cellText }: { option: RotationOption; p
   const cn = (c: { id: string; name: string }) => cropName(lang, c);
   const ev = o.evaluation;
   const withPeriod = ev.fits.filter((f) => f.fitsYears !== null);
-  const worst = withPeriod.length ? withPeriod.reduce((a, b) => (b.fitsYears! < a.fitsYears! ? b : a)) : null;
+  const worst = withPeriod.length ? withPeriod.reduce((a, b) => (b.fitsYears! < a.fitsYears! || (b.fitsYears === a.fitsYears && (b.days ?? 0) > (a.days ?? 0)) ? b : a)) : null;
   const total = ev.fits[0]?.totalYears ?? 0;
   const unknownFit = [...new Set(ev.fits.filter((f) => f.fitsYears === null && f.crop.group !== "fallow").map((f) => cn(f.crop)))];
   const legume = ev.legumes.find((c) => c.nFixKgHa);

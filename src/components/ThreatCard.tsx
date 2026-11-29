@@ -158,19 +158,20 @@ const UI = copy(
       `Rank ${r} of ${of} seasons${tied > 0 ? `, shared with ${tied} other${tied === 1 ? "" : "s"}` : ""} (1 = ${rankOne}).`,
     worse: (n: number, past: number, others: string, compare: string) => `In ${n} of ${past} other seasons (${others}) ${compare}.`,
     spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
-      `Usually about ${med} ${medUnit} (from ${min} to ${max} ${maxUnit}).`,
+      `Middle of the other seasons: about ${med} ${medUnit} (from ${min} to ${max} ${maxUnit}).`,
     medianNote: (others: string) =>
-      `\u201cUsually\u201d is the median of the other seasons (${others}): the middle value when they are put in order. The range is their lowest and highest value.`,
+      `\u201cMiddle\u201d is the median of the other seasons (${others}): the middle value when they are put in order. The range is their lowest and highest value.`,
     whatYouCanDo: "What you can do",
     frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
       `Last spring frost: usually around ${sm}; in 9 of 10 years by ${s9}. First autumn frost: usually around ${am}; in 9 of 10 years on ${a9} or later. (NASA POWER, ${period})`,
     frostDatesNote:
-      "Frost dates: a day when the air at 2\u00a0m (averaged over the grid cell around the point) was colder than 0\u00a0\u00b0C. \u201cUsually\u201d is the median year; \u201c9 of 10 years\u201d is the 90th percentile.",
+      "Frost dates: a day when the air at 2\u00a0m (averaged over the grid cell around the point) was colder than 0\u00a0\u00b0C. \u201cUsually\u201d is the median year. \u201cIn 9 of 10 years\u201d is the 90th percentile for the last spring frost and the 10th percentile for the first autumn frost.",
     askAgronomist: "Ask your agronomist",
     howWeKnow: "More: how we know",
     moreAbout: "Details",
     actionsTitle: (latest: boolean, year: number) => (latest ? "What you can do this year" : `What could help after a season like ${year}`),
-    actionsNone: "No extra tips: none of the three was worse than usual this season. General tips are inside the rows above.",
+    actionsNone: (latest: boolean, year: number) =>
+      `No extra tips: in ${latest ? "this season" : year} none of the three was among the worst quarter of seasons here (about 1 season in 4). General tips are inside the rows above.`,
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Data: NASA POWER Daily API, parameter ${param}, point ${lat}° N ${lon}° E, ${start} to ${end}, downloaded ${dl}. POWER weather data sits on a ${glat}° latitude by ${glon}° longitude grid, so this describes the surrounding area, not one field.`,
     colour:
@@ -186,19 +187,20 @@ const UI = copy(
       `Место ${r} из ${of} сезонов${tied > 0 ? `, наравне ещё с ${tied}` : ""} (1 = ${rankOne}).`,
     worse: (n: number, past: number, others: string, compare: string) => `В ${n} из ${past} других сезонов (${others}) ${compare}.`,
     spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
-      `Обычно около ${med} ${medUnit} (от ${min} до ${max} ${maxUnit}).`,
+      `Середина других сезонов: около ${med} ${medUnit} (от ${min} до ${max} ${maxUnit}).`,
     medianNote: (others: string) =>
-      `«Обычно» — это медиана других сезонов (${others}): среднее значение, если выстроить их по порядку. Диапазон — их наименьшее и наибольшее значение.`,
+      `«Середина» — это медиана других сезонов (${others}): среднее значение, если выстроить их по порядку. Диапазон — их наименьшее и наибольшее значение.`,
     whatYouCanDo: "Что можно сделать",
     frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
       `Последний весенний заморозок: обычно около ${sm}; в 9 годах из 10 — не позже ${s9}. Первый осенний заморозок: обычно около ${am}; в 9 годах из 10 — ${a9} или позже. (NASA POWER, ${period})`,
     frostDatesNote:
-      "Даты заморозков: день, когда воздух на высоте 2 м (среднее по ячейке сетки вокруг точки) был холоднее 0 °C. «Обычно» — медианный год; «в 9 годах из 10» — 90-й процентиль.",
+      "Даты заморозков: день, когда воздух на высоте 2 м (среднее по ячейке сетки вокруг точки) был холоднее 0 °C. «Обычно» — медианный год. «В 9 годах из 10» — 90-й процентиль для последнего весеннего заморозка и 10-й процентиль для первого осеннего.",
     askAgronomist: "Спросите агронома",
     howWeKnow: "Подробнее: откуда мы это знаем",
     moreAbout: "Подробнее",
     actionsTitle: (latest: boolean, year: number) => (latest ? "Что можно сделать в этом году" : `Что могло бы помочь после такого сезона, как ${year}`),
-    actionsNone: "Дополнительных советов нет: в этом сезоне ни один из трёх показателей не был хуже обычного. Общие советы — внутри строк выше.",
+    actionsNone: (latest: boolean, year: number) =>
+      `Дополнительных советов нет: ${latest ? "в этом сезоне" : `в ${year} году`} ни один из трёх показателей не попал в худшую четверть сезонов здесь (примерно 1 сезон из 4). Общие советы — внутри строк выше.`,
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
       `Данные: NASA POWER Daily API, параметр ${param}, точка ${lat}° с. ш. ${lon}° в. д., с ${start} по ${end}, загружено ${dl}. Погода POWER задана на сетке ${glat}° по широте на ${glon}° по долготе, поэтому это описание окружающей территории, а не одного поля.`,
     colour:
@@ -351,7 +353,7 @@ export function ActionsNow({ threats, year, latest }: { threats: ThreatResult[];
     <section className={styles.actionsNow} aria-labelledby="actions-now">
       <h3 id="actions-now" className={styles.actionsTitle}>{t.actionsTitle(latest, year)}</h3>
       {worse.length === 0 ? (
-        <p className={styles.compare}>{t.actionsNone}</p>
+        <p className={styles.compare}>{t.actionsNone(latest, year)}</p>
       ) : (
         <ul className={styles.bodyList}>
           {tipsOnce(worse).map(({ line: a, ids }) => (

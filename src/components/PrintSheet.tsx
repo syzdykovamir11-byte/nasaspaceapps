@@ -10,7 +10,7 @@ import type { SeasonSummary } from "@/lib/indices/threats";
 import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { copy, useLang } from "@/lib/i18n/lang";
-import { cropName, fullDate, OPTION_TITLE, placeLabel, yearsRu } from "@/lib/i18n/format";
+import { cropName, fullDate, OPTION_DISPLAY_TITLE, placeLabel, yearsRu } from "@/lib/i18n/format";
 import { LEVEL_PHRASE, LEVEL_WORD, seasonHeadline, threatCompareText, threatTitle, threatValueText } from "./ThreatCard";
 import type { RotationInput } from "./RotationSection";
 import { resolveSowing, type SowingInput } from "./SowingCheck";
@@ -217,7 +217,7 @@ export function PrintSheet({ series, summary, ffy, sowing, defaultDays, rotation
               const worst = known.length ? Math.min(...known) : null;
               return (
                 <li key={o.kind}>
-                  <strong>{OPTION_TITLE[lang][o.kind]}</strong>: {o.cropIds.map((id) => cropName(lang, CROP_BY_ID[id]!)).join(" → ")}
+                  <strong>{OPTION_DISPLAY_TITLE[lang][o.kind]}</strong>: {o.cropIds.map((id) => cropName(lang, CROP_BY_ID[id]!)).join(" → ")}
                   <br />
                   {t.fits(worst, ffy.length, known.length < crops.length)} · {o.kind === "current" ? "" : `${t.water[o.water]} · `}
                   {t.n(o.evaluation.legumes.length > 0)}

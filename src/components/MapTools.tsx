@@ -170,6 +170,7 @@ export function ImageryNote({
 }) {
   const lang = useLang();
   const t = T[lang];
+  const captionRef = useRef<HTMLParagraphElement>(null);
   if (mode === "map") return null;
   const layer = GIBS_LAYERS[mode];
   // Past seasons and fall-backs use the mid-season date; the newest image can be any day.
@@ -178,7 +179,7 @@ export function ImageryNote({
   const shownDate = fullDate(lang, date);
   return (
     <div className={styles.note}>
-      <p>
+      <p ref={captionRef} tabIndex={-1} aria-live="polite">
         {t.imageOf(shownDate)}
         {mode === "ndvi" && t.composite}
         {midSeason && <> {t.midSeason}</>}
@@ -188,7 +189,15 @@ export function ImageryNote({
         <div className={styles.winter}>
           <p>{t.winter}</p>
           {onShowSummer && (
-            <button type="button" className={styles.secondary} onClick={onShowSummer}>
+            <button
+              type="button"
+              className={styles.secondary}
+              onClick={() => {
+                onShowSummer();
+                // The button disappears with the winter note: keep focus on the caption, which now names the July image.
+                requestAnimationFrame(() => captionRef.current?.focus());
+              }}
+            >
               {t.showSummer(midSeasonDay(lang))}
             </button>
           )}

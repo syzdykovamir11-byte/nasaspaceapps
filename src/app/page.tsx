@@ -113,8 +113,10 @@ const T = copy(
     changeLocation: "Change location",
     yourSeason: "Your season",
     chooseFirstCrops: "Choose a place or check your field first.",
-    loadError: (what: "places" | "place") =>
-      `Could not load ${what === "places" ? "the list of towns" : "the weather for this place"}. Check the internet and try again.`,
+    loadError: (what: "places" | "place", network: boolean) =>
+      network
+        ? `Could not load ${what === "places" ? "the list of towns" : "the weather for this place"}. Check the internet and try again.`
+        : `${what === "places" ? "The list of towns" : "The weather data for this place"} came back unusable. Try again later.`,
     more: "More",
   },
   {
@@ -193,8 +195,10 @@ const T = copy(
     changeLocation: "Сменить место",
     yourSeason: "Ваш сезон",
     chooseFirstCrops: "Сначала выберите место или проверьте своё поле.",
-    loadError: (what: "places" | "place") =>
-      `Не удалось загрузить ${what === "places" ? "список городов" : "погоду для этого места"}. Проверьте интернет и попробуйте снова.`,
+    loadError: (what: "places" | "place", network: boolean) =>
+      network
+        ? `Не удалось загрузить ${what === "places" ? "список городов" : "погоду для этого места"}. Проверьте интернет и попробуйте снова.`
+        : `${what === "places" ? "Список городов пришёл" : "Данные о погоде для этого места пришли"} в непригодном виде. Попробуйте позже.`,
     more: "Подробнее",
   },
 );
@@ -567,7 +571,7 @@ export default function Home() {
       )}
       {points.state === "error" && (
         <div role="alert" className={styles.error}>
-          <p>{t.loadError("places")}</p>
+          <p>{t.loadError("places", isNetworkError(points.message))}</p>
           <details className={styles.errorMore}>
             <summary>{t.more}</summary>
             <p>{points.message}</p>
@@ -730,7 +734,7 @@ export default function Home() {
         <div role="alert" className={styles.error}>
           <p>
             {selectedPoint ? `${placeLabel(lang, selectedPoint.id, selectedPoint.label)}: ` : ""}
-            {t.loadError("place")}
+            {t.loadError("place", isNetworkError(series.message))}
           </p>
           <details className={styles.errorMore}>
             <summary>{t.more}</summary>
@@ -792,7 +796,7 @@ export default function Home() {
               ))}
             </ul>
           </details>
-          <ShareBar url={shareUrl} />
+          {!example && <ShareBar url={shareUrl} />}
         </>
       )}
     </>
@@ -806,7 +810,7 @@ export default function Home() {
 
   return (
     <>
-    {readyData && summary && (
+    {readyData && summary && !example && (
       <PrintSheet series={readyData} summary={summary} ffy={ffy} sowing={sowing} defaultDays={defaultDays.days} rotation={rotation} url={shareUrl} />
     )}
     <div className={styles.app}>
@@ -926,7 +930,7 @@ export default function Home() {
                 <SowingCheck ffy={ffy} lat={readyData.lat} input={sowing} onChange={setSowing} defaultDays={defaultDays} />
               )}
               <RotationSection series={readyData} input={rotation} onChange={setRotation} />
-              {readyData && summary && <ShareBar url={shareUrl} />}
+              {readyData && summary && !example && <ShareBar url={shareUrl} />}
             </>
           ) : (
             <p className={styles.muted}>{t.chooseFirstCrops}</p>
@@ -995,6 +999,11 @@ export default function Home() {
  * Technical message of a failed load, kept for the closed "More" under the plain sentence (loadError), so the
  * farmer reads plain words and an agronomist or developer can still see what went wrong.
  */
+/** True when the failure looks like no connection (fetch failed), not a bad answer from the server. */
+function isNetworkError(message: string): boolean {
+  return /could not reach|failed to fetch|networkerror|load failed|network request failed/i.test(message) || !navigator.onLine;
+}
+
 function errorDetail(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
