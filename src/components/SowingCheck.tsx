@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 import { sowingCheck, type FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
 import { cellSizeKm } from "@/lib/power/grid";
@@ -44,6 +44,11 @@ const T = copy(
     springYears: "Frost on or after sowing",
     autumnYears: "Frost before harvest",
     none: "none",
+    dragHint: "Drag the bar: the middle moves the sowing date, the ends change the days.",
+    earlier: "One day earlier",
+    later: "One day later",
+    fewer: "One day fewer",
+    more1: "One day more",
     legendRisk: "Frost possible",
     legendWindow: "Sowing to harvest",
     legendMedian: "Usual date",
@@ -77,6 +82,11 @@ const T = copy(
     springYears: "Заморозок в день посева или позже",
     autumnYears: "Заморозок до уборки",
     none: "нет",
+    dragHint: "Полосу можно тянуть: за середину — дата посева, за края — срок.",
+    earlier: "На день раньше",
+    later: "На день позже",
+    fewer: "На день меньше",
+    more1: "На день больше",
     legendRisk: "Возможен заморозок",
     legendWindow: "От посева до уборки",
     legendMedian: "Обычная дата",
@@ -126,6 +136,11 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
   const id = useId();
   const res = useMemo(() => resolveSowing(ffy, input, defaultDays.days), [ffy, input, defaultDays.days]);
   const months = useMemo(() => monthNames(lang), [lang]);
+  const trackRef = useRef<HTMLDivElement>(null);
+  // Pointer drag on the sowing-to-harvest bar: the middle moves the sowing date (days stay), the right end changes
+  // the days, the left end moves the sowing date and keeps the harvest date. A tap elsewhere on the track moves
+  // the sowing date there. Keyboard users have the two sliders below, which stay in sync.
+  const drag = useRef<{ mode: "move" | "start" | "end"; x: number; sow: number; days: number; width: number } | null>(null);
 
   if (!res) {
     return (
@@ -136,6 +151,44 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
     );
   }
   const { dates, sow, days, rows, ok, clamped } = res;
+  const span = AXIS_TO - AXIS_FROM;
+  const setSow = (v: number) => onChange({ ...input, sow: clamp(Math.round(v), SOW_MIN, SOW_MAX) });
+  const setDays = (v: number) => onChange({ ...input, days: clamp(Math.round(v), DAYS_MIN, DAYS_MAX) });
+  const onBarDown = (e: React.PointerEvent<HTMLSpanElement>) => {
+    const track = trackRef.current;
+    if (!track) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = e.currentTarget.getBoundingClientRect();
+    const edge = Math.min(16, r.width / 3);
+    const mode = e.clientX - r.left < edge ? "start" : r.right - e.clientX < edge ? "end" : "move";
+    drag.current = { mode, x: e.clientX, sow, days, width: track.getBoundingClientRect().width };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onBarMove = (e: React.PointerEvent<HTMLSpanElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const delta = Math.round(((e.clientX - d.x) / d.width) * span);
+    if (d.mode === "move") {
+      const next = clamp(d.sow + delta, SOW_MIN, SOW_MAX);
+      if (next !== sow) setSow(next);
+    } else if (d.mode === "end") {
+      const next = clamp(d.days + delta, DAYS_MIN, DAYS_MAX);
+      if (next !== days) setDays(next);
+    } else {
+      // Left end: keep the harvest date, so the days shrink or grow by the same amount.
+      const nextSow = clamp(d.sow + delta, SOW_MIN, SOW_MAX);
+      const nextDays = clamp(d.days - (nextSow - d.sow), DAYS_MIN, DAYS_MAX);
+      if (nextSow !== sow || nextDays !== days) onChange({ ...input, sow: nextSow, days: nextDays });
+    }
+  };
+  const onBarUp = () => {
+    drag.current = null;
+  };
+  const onTrackDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setSow(AXIS_FROM + ((e.clientX - r.left) / r.width) * span);
+  };
   const harvestDoy = sow + days;
   const period = `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}`;
   const cell = cellSizeKm(lat);
@@ -150,10 +203,20 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
       <p className={styles.lead}>{t.lead}</p>
 
       <div className={styles.timeline} aria-hidden="true">
-        <div className={styles.track}>
+        <div ref={trackRef} className={styles.track} onPointerDown={onTrackDown}>
           <span className={styles.risk} style={{ left: 0, width: pct(dates.spring9of10) }} />
           <span className={styles.risk} style={{ left: pct(dates.autumn9of10), right: 0 }} />
-          <span className={styles.window} style={{ left: pct(sow), width: `calc(${pct(sow + days)} - ${pct(sow)})` }} />
+          <span
+            className={styles.window}
+            style={{ left: pct(sow), width: `calc(${pct(sow + days)} - ${pct(sow)})` }}
+            onPointerDown={onBarDown}
+            onPointerMove={onBarMove}
+            onPointerUp={onBarUp}
+            onPointerCancel={onBarUp}
+          >
+            <i className={styles.grip} />
+            <i className={`${styles.grip} ${styles.gripEnd}`} />
+          </span>
           <span className={styles.median} style={{ left: pct(dates.springMedian) }} />
           <span className={styles.median} style={{ left: pct(dates.autumnMedian) }} />
         </div>
@@ -167,6 +230,7 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
           <span><i className={styles.keyWindow} />{t.legendWindow}</span>
           <span><i className={styles.keyMedian} />{t.legendMedian}</span>
         </div>
+        <p className={styles.hint}>{t.dragHint}</p>
       </div>
 
       <p className={styles.line}>{t.spring(formatDoy(dates.springMedian, lang), formatDoy(dates.spring9of10, lang))}</p>
@@ -178,6 +242,8 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
           <label htmlFor={`${id}-sow`}>
             {t.sowLabel}: <strong>{formatDoy(sow, lang)}</strong>
           </label>
+          <div className={styles.sliderRow}>
+          <button type="button" className={styles.step} aria-label={t.earlier} onClick={() => setSow(sow - 1)} disabled={sow <= SOW_MIN}>−</button>
           <input
             id={`${id}-sow`}
             type="range"
@@ -188,6 +254,8 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
             aria-valuetext={formatDoy(sow, lang)}
             onChange={(e) => onChange({ ...input, sow: Number(e.target.value) })}
           />
+          <button type="button" className={styles.step} aria-label={t.later} onClick={() => setSow(sow + 1)} disabled={sow >= SOW_MAX}>+</button>
+          </div>
           <p className={styles.hint}>
             {input.sow !== null ? t.yours : clamped ? t.sowClamped(formatDoy(sow, lang)) : t.sowDefault}{" "}
             {input.sow !== null && (
@@ -201,6 +269,8 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
           <label htmlFor={`${id}-days`}>
             {t.daysLabel}: <strong>{days}</strong>
           </label>
+          <div className={styles.sliderRow}>
+          <button type="button" className={styles.step} aria-label={t.fewer} onClick={() => setDays(days - 1)} disabled={days <= DAYS_MIN}>−</button>
           <input
             id={`${id}-days`}
             type="range"
@@ -211,6 +281,8 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
             aria-valuetext={`${days} ${daysWord(lang, days)}`}
             onChange={(e) => onChange({ ...input, days: Number(e.target.value) })}
           />
+          <button type="button" className={styles.step} aria-label={t.more1} onClick={() => setDays(days + 1)} disabled={days >= DAYS_MAX}>+</button>
+          </div>
           <p className={styles.hint}>
             {harvestDoy > 365 ? t.harvestLate : t.harvest(formatDoy(harvestDoy, lang))}. {input.days === null ? t.daysDefault(defaultDays.crop, defaultDays.days) : t.yours}{" "}
             {input.days !== null && (
