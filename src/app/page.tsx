@@ -24,8 +24,7 @@ import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfInter
 import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, latestImageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
-import { ROTATION_YEARS, RotationSection, useRotationFacts, type RotationInput } from "@/components/RotationSection";
-import { RotationSummary } from "@/components/RotationSummary";
+import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
 import { ActionsNow, LEVEL_WORD, SeasonAnswer, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
@@ -114,7 +113,6 @@ const T = copy(
     results: "Results",
     changeLocation: "Change location",
     yourSeason: "Your season",
-    summaryHint: "Choose a crop for each year below: a short summary in plain words appears here.",
     chooseFirstCrops: "Choose a place first.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
@@ -196,7 +194,6 @@ const T = copy(
     results: "Результаты",
     changeLocation: "Сменить место",
     yourSeason: "Ваш сезон",
-    summaryHint: "Выберите культуру на каждый год ниже — здесь появится короткий вывод простыми словами.",
     chooseFirstCrops: "Сначала выберите место.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
@@ -278,7 +275,6 @@ const T = copy(
     results: "Нәтижелер",
     changeLocation: "Орынды өзгерту",
     yourSeason: "Сіздің маусымыңыз",
-    summaryHint: "Төменде әр жылға дақыл таңдаңыз — мұнда қарапайым тілмен қысқа қорытынды шығады.",
     chooseFirstCrops: "Алдымен орынды таңдаңыз.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
@@ -459,7 +455,6 @@ export default function Home() {
   const ffy = useMemo(() => (readyData ? frostFreeByYear(readyData) : []), [readyData]);
   const frostDates = useMemo(() => computeFrostDates(ffy), [ffy]);
   // Frost-free days over all years: middle value and range, for the "In short" box (same numbers as the Crops tab).
-  const rotationFacts = useRotationFacts(readyData, rotation);
   const frostFree = useMemo(() => {
     const xs = ffy.map((y) => y.frostFreeDays);
     return xs.length ? { median: Math.round(median(xs)), min: Math.min(...xs), max: Math.max(...xs) } : null;
@@ -1040,8 +1035,6 @@ export default function Home() {
         <div role="tabpanel" tabIndex={0} id="results-panel-rotations" aria-labelledby="results-tab-rotations" hidden={tab !== "rotations"}>
           {series && series.state !== "error" ? (
             <>
-              {/* The AI summary goes first: plain words for the options; the cards below stay the reference. */}
-              {rotationFacts ? <RotationSummary facts={rotationFacts} /> : readyData && <p className={styles.muted}>{t.summaryHint}</p>}
               {readyData && ffy.length > 0 && (
                 <SowingCheck ffy={ffy} lat={readyData.lat} input={sowing} onChange={setSowing} defaultDays={defaultDays} />
               )}
