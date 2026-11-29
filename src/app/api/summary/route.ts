@@ -1,4 +1,4 @@
-import { buildFixedParts, checkSummary, isSummaryFacts, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
+import { buildFixedParts, checkSummary, isSummaryFacts, KAZAKH_RULES, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
 
 /**
  * POST /api/summary: plain-language summary of the rotation facts, written by Gemini.
@@ -33,9 +33,9 @@ export async function POST(req: Request): Promise<Response> {
   }
   if (!isSummaryFacts(parsed)) return json({ error: "Bad request." }, 400);
   // Sources and limits are fixed on the server, so a client cannot widen the allowed source list.
-  const language = parsed.language === "ru" ? "ru" : "en";
+  const language = parsed.language === "ru" || parsed.language === "kk" ? parsed.language : "en";
   const facts: SummaryFacts = { ...parsed, language, ...buildFixedParts(language) };
-  const system = language === "ru" ? SYSTEM_PROMPT + RUSSIAN_RULES : SYSTEM_PROMPT;
+  const system = SYSTEM_PROMPT + (language === "ru" ? RUSSIAN_RULES : language === "kk" ? KAZAKH_RULES : "");
 
   const models = [...new Set([process.env.GEMINI_MODEL, ...MODELS].filter((m): m is string => !!m))];
   const deadline = Date.now() + BUDGET_MS;

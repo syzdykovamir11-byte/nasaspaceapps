@@ -38,6 +38,7 @@ export interface RegionLand {
   id: RegionId;
   name: string;
   nameRu: string;
+  nameKk: string;
   /** Eroded agricultural land, thousand ha, as of 1 Nov 2022 [L1, Table 5.4]. */
   erodedAgri: number;
   /** Of which water-eroded / wind-eroded, thousand ha [L1]. */
@@ -57,6 +58,7 @@ export const REGION_LAND: Record<RegionId, RegionLand> = {
     id: "akmola",
     name: "Akmola region",
     nameRu: "Акмолинская область",
+    nameKk: "Ақмола облысы",
     erodedAgri: 571.6,
     erodedAgriWater: 562,
     erodedAgriWind: 9.6,
@@ -69,6 +71,7 @@ export const REGION_LAND: Record<RegionId, RegionLand> = {
     id: "kostanay",
     name: "Kostanay region",
     nameRu: "Костанайская область",
+    nameKk: "Қостанай облысы",
     erodedAgri: 769.9,
     erodedAgriWater: 158.7,
     erodedAgriWind: 611.2,
@@ -81,6 +84,7 @@ export const REGION_LAND: Record<RegionId, RegionLand> = {
     id: "north-kazakhstan",
     name: "North Kazakhstan region",
     nameRu: "Северо-Казахстанская область",
+    nameKk: "Солтүстік Қазақстан облысы",
     erodedAgri: 56,
     erodedAgriWater: 56,
     erodedAgriWind: 0,

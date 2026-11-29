@@ -38,7 +38,7 @@ export function frostDates(ffy: FrostFreeYear[]): FrostDates | null {
 
 /** "18 May" (or "18 мая") for a day of year, in a non-leap reference year. */
 export function formatDoy(doy: number, lang: Lang = "en"): string {
-  if (doy <= 0) return lang === "en" ? "before 1 Jan" : "до 1 января";
-  if (doy > 365) return lang === "en" ? "after 31 Dec" : "после 31 декабря";
+  if (doy <= 0) return lang === "en" ? "before 1 Jan" : lang === "kk" ? "1 қаңтарға дейін" : "до 1 января";
+  if (doy > 365) return lang === "en" ? "after 31 Dec" : lang === "kk" ? "31 желтоқсаннан кейін" : "после 31 декабря";
   return dayMonth(lang, new Date(Date.UTC(2001, 0, doy)));
 }

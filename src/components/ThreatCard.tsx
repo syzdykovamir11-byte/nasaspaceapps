@@ -13,6 +13,7 @@ import styles from "./ThreatCard.module.css";
 export const LEVEL_WORD: Record<Lang, Record<Level, string>> = {
   en: { unusual: "Unusual", watch: "Watch", normal: "Normal" },
   ru: { unusual: "Необычно", watch: "Внимание", normal: "Норма" },
+  kk: { unusual: "Әдеттен тыс", watch: "Назар", normal: "Қалыпты" },
 };
 
 /** Plain meaning of each level, said next to the level word and in the headline. Same cut-offs as the words. */
@@ -20,6 +21,7 @@ export const LEVEL_PHRASE: Record<Lang, Record<Level, string>> = {
   // "normal" only means "not among the worst 25%", so it also covers unusually good seasons: say "not worse".
   en: { unusual: "much worse than usual", watch: "worse than usual", normal: "not worse than usual" },
   ru: { unusual: "намного хуже обычного", watch: "хуже обычного", normal: "не хуже обычного" },
+  kk: { unusual: "әдеттегіден әлдеқайда нашар", watch: "әдеттегіден нашар", normal: "әдеттегіден нашар емес" },
 };
 
 interface Copy {
@@ -147,6 +149,55 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       dataNote: "Сколько воды доступно культуре, покажет анализ почвы или датчик влажности в поле.",
     },
   },
+  kk: {
+    dry: {
+      title: "Ең ұзақ жаңбырсыз кезең",
+      description: "Жаңбыр мен қар дерлік болмаған ең ұзақ кезең.",
+      compare: "жаңбырсыз кезең дәл осындай немесе ұзағырақ болды",
+      howWeKnow: (w) =>
+        `CDD индексі (ETCCDI): жауын-шашын 1 мм-ден аз болған қатарынан ең көп күн. Тек маусым ішінде есептеледі (${w}).`,
+      parameter: "PRECTOTCORR (түзетілген жауын-шашын)",
+      unit: (v) => daysWord("kk", v),
+      unitUpto: (v) => daysWord("kk", v),
+      unitLabel: "күн",
+      rankOne: "ең ұзақ жаңбырсыз",
+      metricUnit: (v) => daysWord("kk", v),
+      format: formatNumRu,
+      provenance: "NASA POWER",
+    },
+    frost: {
+      title: "Үсікті күндер",
+      description: "Ауа 0 °C-тан төмен түскен күндер.",
+      compare: "үсікті күндер дәл сонша немесе көп болды",
+      howWeKnow: (w) =>
+        `FD индексі (ETCCDI): ең төмен температура 0 °C-тан төмен болған күндер. Тек маусым ішінде есептеледі (${w}).`,
+      parameter: "T2M_MIN (2 м биіктіктегі ауаның тәуліктік ең төмен температурасы)",
+      unit: (v) => daysWord("kk", v),
+      unitUpto: (v) => daysWord("kk", v),
+      unitLabel: "күн",
+      rankOne: "үсікті күндер ең көп",
+      metricUnit: (v) => daysWord("kk", v),
+      format: formatNumRu,
+      provenance: "NASA POWER",
+    },
+    soil: {
+      title: "Топырақ ылғалдылығы",
+      description: "Тамыр маңындағы топырақ қаншалықты ылғалды болды.",
+      compare: "топырақ дәл осындай құрғақ немесе құрғағырақ болды",
+      howWeKnow: (w) =>
+        `NASA POWER бойынша тамыр маңындағы топырақтың орташа ылғалдылығы (GWETROOT), ${w}. Бұл модельдік баға (MERRA-2), алқаптағы өлшем емес. Аз болса — нашар.`,
+      parameter: "GWETROOT (тамыр қабатындағы топырақ ылғалдылығы, 0-ден 1-ге дейін, бірліксіз)",
+      unit: () => "/ 1",
+      unitUpto: () => "/ 1",
+      unitLabel: "0–1 шкаласы",
+      rankOne: "ең құрғақ топырақ",
+      metricUnit: () => "/ 1 (0 — құрғақ, 1 — суға қаныққан)",
+      format: (v) => v.toFixed(2).replace(".", ","),
+      provenance: "NASA POWER · Модельдік баға",
+      valueNote: "баға",
+      dataNote: "Дақылға қанша су қолжетімді екенін топырақ талдауы немесе алқаптағы ылғал датчигі көрсетеді.",
+    },
+  },
 };
 
 const UI = copy(
@@ -207,6 +258,35 @@ const UI = copy(
     colour:
       "Цвет: сравнение с сезонами этого места с 1981 года. Худшие 10% — «Необычно», худшие 25% — «Внимание». Эти пороги выбрали мы; это не порог вреда посевам.",
     historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Один столбик — один сезон; ${year} выделен. Нажмите на столбик, чтобы открыть его.`,
+  },
+  {
+    forThisPlace: (w: string) => `${w}, осы орын үшін`,
+    source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
+    areaAverage: "Аумақ бойынша орташа",
+    compareSeasons: "Басқа маусымдар",
+    rank: (r: number, of: number, tied: number, rankOne: string) =>
+      `${of} маусымның ішінде ${r}-орын${tied > 0 ? `, тағы ${tied} маусыммен тең` : ""} (1 = ${rankOne}).`,
+    worse: (n: number, past: number, others: string, compare: string) => `Басқа ${past} маусымның ${n}-інде (${others}) ${compare}.`,
+    spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
+      `Басқа маусымдардың ортасы: шамамен ${med} ${medUnit} (${min}-ден ${max} ${maxUnit} дейін).`,
+    medianNote: (others: string) =>
+      `«Ортасы» — ${others} маусымдарының медианасы: оларды ретімен қойғандағы ортасындағы мән. Аралық — ең кішісінен ең үлкеніне дейін.`,
+    whatYouCanDo: "Не істеуге болады",
+    frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
+      `Көктемгі соңғы үсік: әдетте шамамен ${sm}, 10 жылдың 9-ында — ${s9} кешіктірмей. Күзгі алғашқы: әдетте шамамен ${am}, 10 жылдың 9-ында — ${a9} немесе кейін (NASA POWER, ${period}).`,
+    frostDatesNote:
+      "Үсікті күн: 2 м биіктіктегі ауа (тор ұяшығы бойынша орташа) 0 °C-тан төмен. «Әдетте» — медианалық жыл. «10 жылдың 9-ында» — көктем үшін 90-процентиль, күз үшін 10-процентиль.",
+    askAgronomist: "Агрономнан сұраңыз",
+    howWeKnow: "Мұны қайдан білеміз",
+    moreAbout: "Толығырақ",
+    actionsTitle: (latest: boolean, year: number) => (latest ? "Осы жылға кеңестер" : `${year} сияқты маусымнан кейінгі кеңестер`),
+    actionsNone: (latest: boolean, year: number) =>
+      `Ерекше кеңес жоқ: ${latest ? "осы маусымда" : `${year} жылы`} бірде-бір көрсеткіш мұндағы маусымдардың ең нашар төрттен біріне кірмеді. Жалпы кеңестер — жоғарыдағы жолдарда.`,
+    data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
+      `Деректер: NASA POWER Daily API, ${param}, нүкте ${lat}° с. е. ${lon}° ш. б., ${start} бастап ${end} дейін, жүктелді ${dl}. Тор ұяшығы ${glat}° × ${glon}°: бұл айналадағы жер, сіздің алқабыңыз емес.`,
+    colour:
+      "Түс: осы орынның 1981 жылдан бергі маусымдарымен салыстыру. Ең нашар 10% — «Әдеттен тыс», ең нашар 25% — «Назар». Бұл шектерді біз таңдадық; бұл егінге зиян шегі емес.",
+    historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Бір баған — бір маусым; ${year} бөлектелген. Оны ашу үшін бағанды басыңыз.`,
   },
 );
 
@@ -302,7 +382,7 @@ export function ThreatItem({ threat, summary, series, onPickYear, frostDates, fr
           <ul className={styles.bodyList}>
             {actions.doNow.map((a) => (
               <li key={a.text}>
-                {lang === "ru" ? a.textRu : a.text} <ActionSrc tag={a.source} />
+                {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
               </li>
             ))}
           </ul>
@@ -310,7 +390,7 @@ export function ThreatItem({ threat, summary, series, onPickYear, frostDates, fr
           <ul className={styles.bodyList}>
             {actions.askAgronomist.map((a) => (
               <li key={a.text}>
-                {lang === "ru" ? a.textRu : a.text} <ActionSrc tag={a.source} />
+                {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
               </li>
             ))}
           </ul>
@@ -360,7 +440,7 @@ export function ActionsNow({ threats, year, latest }: { threats: ThreatResult[];
           {tipsOnce(worse).map(({ line: a, ids }) => (
             <li key={`${a.source}-${a.quote}`}>
               <strong>{ids.map((id, i) => lowerAfterFirst(COPY[lang][id].title, i)).join(", ")}:</strong>{" "}
-              {lang === "ru" ? a.textRu : a.text} <ActionSrc tag={a.source} />
+              {lang === "ru" ? a.textRu : lang === "kk" ? a.textKk : a.text} <ActionSrc tag={a.source} />
             </li>
           ))}
         </ul>
@@ -399,6 +479,7 @@ export function seasonHeadline(lang: Lang, threats: ThreatResult[]): string {
 export const LEVEL_HOW_OFTEN: Record<Lang, Record<Level, string>> = {
   en: { unusual: "This bad or worse: at most 1 season in 10 here.", watch: "This bad or worse: at most 1 season in 4 here.", normal: "" },
   ru: { unusual: "Так плохо или хуже бывало не чаще 1 сезона из 10.", watch: "Так плохо или хуже бывало не чаще 1 сезона из 4.", normal: "" },
+  kk: { unusual: "Мұндай немесе одан нашар 10 маусымның ең көбі 1-інде болған.", watch: "Мұндай немесе одан нашар 4 маусымның ең көбі 1-інде болған.", normal: "" },
 };
 
 const ANSWER = copy(
@@ -416,6 +497,14 @@ const ANSWER = copy(
     allNormal: "без редких проблем — ни один показатель не попал в худшую четверть сезонов здесь.",
     sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (в средний год к ${med}).`,
     frostFree: (med: number, min: number, max: number) => `Дней без заморозков: около ${med} в средний год (от ${min} до ${max}).`,
+    source: (period: string) => `NASA POWER, ${period}.`,
+  },
+  {
+    title: "Қысқаша",
+    season: (year: number) => `${year} маусымы`,
+    allNormal: "сирек проблемалар жоқ — бірде-бір көрсеткіш мұндағы маусымдардың ең нашар төрттен біріне кірмеді.",
+    sow: (p9: string, med: string) => `Егу: 10 жылдың 9-ында көктемгі үсіктер ${p9} дейін бітті (орташа жылы ${med} дейін).`,
+    frostFree: (med: number, min: number, max: number) => `Үсіксіз күндер: орташа жылы шамамен ${med} (${min}-ден ${max}-ге дейін).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
 );

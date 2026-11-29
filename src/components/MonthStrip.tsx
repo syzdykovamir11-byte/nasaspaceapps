@@ -33,6 +33,20 @@ const T = copy(
     rainCol: "Осадки: обычно, мм",
     note: "Заморозки: в скольких годах из 100 в этом месяце был день ниже 0\u00a0°C (T2M_MIN). Осадки: обычная сумма дождя и снега за месяц, медиана по годам (PRECTOTCORR).",
   },
+  {
+    caption: (a: number, b: number, n: number) => `Мұндағы әдеттегі жыл (NASA POWER, ${a}–${b}, ${n} жыл). Үстіндегі сызық — егін өсетін айлар.`,
+    captionV: (a: number, b: number, n: number) => `Мұндағы әдеттегі жыл (NASA POWER, ${a}–${b}, ${n} жыл). Қалың қаріппен — егін өсетін айлар.`,
+    measure: "Көрсеткіш",
+    growing: " (егін өсіп жатыр)",
+    frost: "Үсік",
+    frostUnit: "100 жылдың",
+    rain: "Жауын-шашын",
+    rainUnit: "әдетте, мм",
+    month: "Ай",
+    frostCol: "Үсік: 100 жылдың",
+    rainCol: "Жауын-шашын: әдетте, мм",
+    note: "Үсік: 100 жылдың нешеуінде осы айда 0\u00a0°C-тан төмен күн болды (T2M_MIN). Жауын-шашын: айдағы жаңбыр мен қардың әдеттегі мөлшері, жылдар бойынша медиана (PRECTOTCORR).",
+  },
 );
 
 /** Typical year as a 12-column table. The numbers carry the meaning; the tint only helps scanning. */

@@ -339,6 +339,8 @@ export default function PointMap({
       aria-label={
         lang === "ru"
           ? "Карта севера Казахстана: города и ваше поле. С клавиатуры используйте панель."
+          : lang === "kk"
+          ? "Солтүстік Қазақстан картасы: қалалар және сіздің алқабыңыз. Пернетақтамен панельді пайдаланыңыз."
           : "Map of northern Kazakhstan: towns and your field. With a keyboard, use the panel."
       }
     >
@@ -383,7 +385,7 @@ export default function PointMap({
         {/* Borders in their own pane (z 350): above imagery (tiles, z 200), always below markers and the field
             (overlay pane, z 400), even when the layer is re-created. Keyed by mode: the style is set at creation. */}
         <Pane name="borders" style={{ zIndex: 350 }}>
-          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution={lang === "ru" ? "Границы: Natural Earth" : "Borders: Natural Earth"} />
+          <GeoJSON key={mode} pane="borders" data={BASEMAP} style={featureStyle(mode !== "map")} interactive={false} attribution={lang === "ru" ? "Границы: Natural Earth" : lang === "kk" ? "Шекаралар: Natural Earth" : "Borders: Natural Earth"} />
         </Pane>
         <Markers
           points={points}
@@ -401,7 +403,7 @@ export default function PointMap({
         {!field && fieldCenter && (
           <CircleMarker center={fieldCenter} radius={9} pathOptions={{ color: ink, fillColor: accent, weight: 2, fillOpacity: 1 }} interactive={false}>
             <Tooltip permanent direction="right" offset={[10, 0]} className={styles.label}>
-              {lang === "ru" ? "Ваше поле" : "Your field"}
+              {lang === "ru" ? "Ваше поле" : lang === "kk" ? "Сіздің алқабыңыз" : "Your field"}
             </Tooltip>
           </CircleMarker>
         )}
@@ -423,8 +425,8 @@ export default function PointMap({
         <ZoomControl
           key={lang}
           position="bottomleft"
-          zoomInTitle={lang === "ru" ? "Приблизить" : "Zoom in"}
-          zoomOutTitle={lang === "ru" ? "Отдалить" : "Zoom out"}
+          zoomInTitle={lang === "ru" ? "Приблизить" : lang === "kk" ? "Жақындату" : "Zoom in"}
+          zoomOutTitle={lang === "ru" ? "Отдалить" : lang === "kk" ? "Алыстату" : "Zoom out"}
         />
       </MapContainer>
     </div>

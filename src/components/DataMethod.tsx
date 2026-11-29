@@ -5,7 +5,15 @@ import styles from "./DataMethod.module.css";
 
 /** One panel that lists every dataset, its resolution and coverage, each processing step, and the limits. */
 export function DataMethod({ series }: { series: PowerSeries | null }) {
-  return useLang() === "ru" ? <DataMethodRu series={series} /> : <DataMethodEn series={series} />;
+  const lang = useLang();
+  if (lang === "en") return <DataMethodEn series={series} />;
+  // Kazakh: the long technical panel is shown in Russian for now (said in Kazakh above it).
+  return (
+    <>
+      {lang === "kk" && <p lang="kk">Техникалық сипаттама әзірге орыс тілінде.</p>}
+      <DataMethodRu series={series} />
+    </>
+  );
 }
 
 function DataMethodEn({ series }: { series: PowerSeries | null }) {

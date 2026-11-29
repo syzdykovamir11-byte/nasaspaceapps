@@ -8,10 +8,10 @@ import styles from "./ThreatCard.module.css";
 const num = (lang: Lang, v: number) => v.toLocaleString(LOCALE[lang], { maximumFractionDigits: 2 });
 
 /** Region name as it reads inside the title ("Land in …" / «Земли …»: Russian needs the genitive). Display only. */
-const REGION_TITLE: Record<RegionId, { en: string; ru: string }> = {
-  akmola: { en: "Akmola region", ru: "Акмолинской области" },
-  kostanay: { en: "Kostanay region", ru: "Костанайской области" },
-  "north-kazakhstan": { en: "North Kazakhstan region", ru: "Северо-Казахстанской области" },
+const REGION_TITLE: Record<RegionId, Record<Lang, string>> = {
+  akmola: { en: "Akmola region", ru: "Акмолинской области", kk: "Ақмола облысының" },
+  kostanay: { en: "Kostanay region", ru: "Костанайской области", kk: "Қостанай облысының" },
+  "north-kazakhstan": { en: "North Kazakhstan region", ru: "Северо-Казахстанской области", kk: "Солтүстік Қазақстан облысының" },
 };
 
 const T = copy(
@@ -53,13 +53,32 @@ const T = copy(
       "Данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для нарисованного поля. Выберите сохранённый город.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
+  {
+    title: (region: string) => `${region} жерлері`,
+    leadShare: (share: string) => `Облыс егістігінің шамамен ${share}%-ы эрозияға ұшыраған`,
+    leadHa: (eroded: string) => `Облыс егістігінің ${eroded} мың га-сы эрозияға ұшыраған`,
+    asOfCalc: "2022 жылғы 1 қарашадағы ресми деректер бойынша біздің есеп",
+    asOf: "2022 жылғы 1 қарашадағы ресми деректер",
+    notYours: "Бұл бүкіл облыс, сіздің алқабыңыз емес.",
+    more: "Толығырақ",
+    official: "Дереккөз: Экология министрлігінің ұлттық баяндамасы, 2022 жылғы 1 қараша.",
+    arable: (eroded: string, share: string | null, arable: string | null) =>
+      `Эрозияға ұшыраған егістік: ${eroded} мың га${share && arable ? `, ${arable} мың га егістіктің шамамен ${share}%-ы (біздің есеп)` : ""}.`,
+    degree: (slight: string, strong: string) => `Көбіне әлсіз: ${slight} мың га әлсіз, ${strong} мың га орташа немесе күшті.`,
+    farmland: (all: string, water: string, wind: string) =>
+      `Эрозияға ұшыраған барлық а/ш алқаптары: ${all} мың га (сумен шайылған ${water}, желмен ұшқан ${wind}).`,
+    national: (pct: string) => `Бүкіл Қазақстан: жердің ${pct}%-ы тозған (2019).`,
+    noRegion:
+      "Жер туралы деректер тек сақталған қалалардың облыстары үшін бар (Ақмола, Қостанай, Солтүстік Қазақстан), сызылған алқап үшін жоқ. Сақталған қаланы таңдаңыз.",
+    source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
+  },
 );
 
 function Src({ tag }: { tag: LandSourceTag }) {
   const lang = useLang();
   const s = LAND_SOURCES[tag];
   return (
-    <a href={`#src-${tag}`} className={styles.src} aria-label={T[lang].source(tag, lang === "ru" ? s.titleRu : s.title)}>
+    <a href={`#src-${tag}`} className={styles.src} aria-label={T[lang].source(tag, lang === "en" ? s.title : s.titleRu)}>
       [{tag}]
     </a>
   );
@@ -123,11 +142,13 @@ export function LandSources({ readLabel }: { readLabel: string }) {
           <li key={tag} id={`src-${tag}`}>
             [{tag}]{" "}
             <a href={s.url} target="_blank" rel="noreferrer">
-              {lang === "ru" ? s.titleRu : s.title}
+              {lang === "en" ? s.title : s.titleRu}
             </a>
             , {s.publisher}, {readLabel} {fullDate(lang, s.read)}.
             {tag === "L3" &&
-              (lang === "ru"
+              (lang === "kk"
+                ? " Тек анықтама үшін, нәтижелерде қолданылмайды: мәндер жылдар бойы қайталанады, Қостанай облысы бойынша 2023 жылы түсіндірмесіз секіріс, 2025 жыл — жаңа ішінара зерттеу."
+                : lang === "ru"
                 ? " Только для справки, в результатах не используется: значения годами повторяются, по Костанайской области скачок в 2023 году без объяснения, 2025 год — новое частичное обследование."
                 : " Reference only, not used in results: values repeat for years, Kostanay jumps in 2023 without explanation, 2025 is a new partial survey.")}
           </li>

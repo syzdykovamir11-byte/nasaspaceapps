@@ -5,7 +5,11 @@ import { GLOSSARY, type Term } from "@/lib/i18n/glossary";
 import { copy, useLang } from "@/lib/i18n/lang";
 import styles from "./Hint.module.css";
 
-const T = copy({ what: (w: string) => `What is “${w}”?`, close: "Close" }, { what: (w: string) => `Что такое «${w}»?`, close: "Закрыть" });
+const T = copy(
+  { what: (w: string) => `What is “${w}”?`, close: "Close" },
+  { what: (w: string) => `Что такое «${w}»?`, close: "Закрыть" },
+  { what: (w: string) => `«${w}» деген не?`, close: "Жабу" },
+);
 
 /** A small "?" button next to an unfamiliar word; opens a one-sentence explanation. Escape or a click outside closes it. */
 export function Hint({ term }: { term: Term }) {

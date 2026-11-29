@@ -51,7 +51,7 @@ export function landFacts(placeId: string, lang: Lang): SummaryFacts["landCondit
   if (!id) return undefined;
   const r = REGION_LAND[id];
   return {
-    region: lang === "ru" ? r.nameRu : r.name,
+    region: lang === "ru" ? r.nameRu : lang === "kk" ? r.nameKk : r.name,
     asOf: "2022-11-01",
     erodedArableLandThousandHa: r.erodedArable,
     erodedArableShareOfArablePercent: erodedArableShare(r),
@@ -85,6 +85,15 @@ const W = {
     unknown: "неизвестно",
     noPeriod: (n: string) => `Нет периода вегетации FAO для: ${n}`,
     noWater: (n: string) => `Нет значения FAO по воде для: ${n}`,
+    mm: "мм",
+  },
+  kk: {
+    change: (i: number, to: string, from: string) => `${i}-жыл: ${from} → ${to}`,
+    fits: (atMost: boolean, n: number, total: number, by: string) => `${total} жылдың ${atMost ? "ең көбі " : ""}${n}, шектейтін: ${by}`,
+    nOf: (n: number, total: number) => `${total} жылдың ${n}`,
+    unknown: "белгісіз",
+    noPeriod: (n: string) => `FAO өсу кезеңі жоқ: ${n}`,
+    noWater: (n: string) => `FAO су мәні жоқ: ${n}`,
     mm: "мм",
   },
 };
@@ -147,7 +156,13 @@ export function buildFixedParts(lang: Lang = "en"): Pick<SummaryFacts, "sources"
       { tag: "L2", title: LAND_SOURCES.L2.title },
     ],
     limits:
-      lang === "ru"
+      lang === "kk"
+        ? [
+            "Ауа райы деректері сіздің бір алқабыңызды емес, үлкен аумақты сипаттайды.",
+            "Су қажеттілігі — суармалы алқаптарға арналған шамамен алынған әлемдік анықтамалық мәндер, жергілікті сандар емес.",
+            "Топырақ түрі, зиянкестер, бағалар және өнімділік туралы деректер жоқ.",
+          ]
+        : lang === "ru"
         ? [
             "Погодные данные описывают большую территорию, а не одно ваше поле.",
             "Потребность в воде — грубые мировые справочные значения для поливаемых полей, а не местные цифры.",
@@ -169,6 +184,16 @@ Russian output:
 - Write the whole answer in plain, simple Russian, as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
 - Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Перед решением:".
 - Say "дни между заморозками" for the days between the last spring frost and the first autumn frost, "добавляет азот в почву" for a nitrogen-fixing legume, "потребность в воде" for FAO water need.
+- Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
+- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.`;
+
+export const KAZAKH_RULES = `
+
+Kazakh output:
+- The land line starts with "Облыстағы жерлер:" instead of "Land in this region:".
+- Write the whole answer in plain, simple Kazakh (Cyrillic), as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
+- Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Шешім алдында:".
+- Say "үсіктер арасындағы күндер" for the days between the last spring frost and the first autumn frost, "топыраққа азот қосады" for a nitrogen-fixing legume, "су қажеттілігі" for FAO water need.
 - Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
 - Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.`;
 

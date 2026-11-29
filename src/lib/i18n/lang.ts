@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import type { Lang } from "./format";
 
-/** Interface language. English by default, Russian for a ru/kk browser (see boot.ts); a choice is remembered in this browser (same pattern as the theme). */
+/** Interface language. English by default, Russian or Kazakh for a ru / kk browser (see boot.ts); a choice is remembered in this browser (same pattern as the theme). */
 export type { Lang };
 
 import { LANG_KEY } from "./boot";
@@ -14,7 +14,9 @@ export const LANG_EVENT = "ft-langchange";
 
 
 export function currentLang(): Lang {
-  return typeof document !== "undefined" && document.documentElement.lang === "ru" ? "ru" : "en";
+  if (typeof document === "undefined") return "en";
+  const l = document.documentElement.lang;
+  return l === "ru" || l === "kk" ? l : "en";
 }
 
 export function setLang(lang: Lang): void {
@@ -37,7 +39,7 @@ export function useLang(): Lang {
   return useSyncExternalStore(subscribe, currentLang, () => "en" as Lang);
 }
 
-/** Copy for both languages; the Russian object must have exactly the English shape. */
-export function copy<T>(en: T, ru: NoInfer<T>): Record<Lang, T> {
-  return { en, ru };
+/** Copy for every language; the Russian and Kazakh objects must have exactly the English shape. */
+export function copy<T>(en: T, ru: NoInfer<T>, kk: NoInfer<T>): Record<Lang, T> {
+  return { en, ru, kk };
 }

@@ -12,7 +12,8 @@ function subscribe(onChange: () => void) {
 
 /** One switch: a track with a sun and a moon, and a clear-glass knob that slides to the chosen side. */
 export function ThemeSwitch() {
-  const label = useLang() === "ru" ? "Тёмная тема" : "Dark theme";
+  const lang = useLang();
+  const label = lang === "ru" ? "Тёмная тема" : lang === "kk" ? "Қараңғы тақырып" : "Dark theme";
   // The theme lives on <html data-theme>; "light" on the server, the real value after hydration.
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light" as Theme);
   const dark = theme === "dark";

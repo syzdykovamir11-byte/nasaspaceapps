@@ -38,6 +38,22 @@ const T = copy(
     near: (km: number, town: string) => `около ${km} км от г. ${town}`,
     source: (d: string) => `Список сёл: GeoNames, ${d}. Погода для выбранной точки загружается из интернета.`,
   },
+  {
+    label: "Ауылыңызды немесе қалаңызды табыңыз",
+    placeholder: "Мысалы: Федоровка",
+    loading: "Тізім жүктеліп жатыр…",
+    none: "Ештеңе табылмады. Басқаша жазып көріңіз немесе алқапты картаға сызыңыз.",
+    loadError: "Ауылдар тізімі жүктелмеді. Интернетті тексеріп, қайталаңыз.",
+    myLocation: "Менің орным",
+    locating: "Сізді іздеп жатырмыз…",
+    denied: "Орынды анықтауға рұқсат берілмеді. Ауылды табыңыз немесе алқапты сызыңыз.",
+    noLocation: "Орныңыз анықталмады. Ауылды табыңыз немесе алқапты сызыңыз.",
+    outside: "Сіз құрал қамтитын аймақтан тыссыз.",
+    region: { akmola: "Ақмола обл.", kostanay: "Қостанай обл.", north: "Солтүстік Қазақстан обл." },
+    myPlace: "Менің орным",
+    near: (km: number, town: string) => `${town} қ. шамамен ${km} км`,
+    source: (d: string) => `Ауылдар тізімі: GeoNames, ${d}. Таңдалған нүктенің ауа райы интернеттен жүктеледі.`,
+  },
 );
 
 // Same area as the typed-coordinates check: northern Kazakhstan and its neighbours.
@@ -66,7 +82,7 @@ export function PlaceSearch({ onPick }: { onPick: (name: string, lat: number, lo
   };
 
   const results = list ? searchSettlements(list.places, q) : [];
-  const nameOf = (p: Settlement) => (lang === "ru" ? p.ru : p.en);
+  const nameOf = (p: Settlement) => (lang === "en" ? p.en : p[lang]);
 
   const locate = () => {
     if (!("geolocation" in navigator)) {
@@ -125,7 +141,7 @@ export function PlaceSearch({ onPick }: { onPick: (name: string, lat: number, lo
                 <span>{nameOf(p)}</span>
                 <span className={styles.region}>
                   {t.region[p.region]}
-                  {p.near && <>, {t.near(p.near.km, lang === "ru" ? p.near.ru : p.near.en)}</>}
+                  {p.near && <>, {t.near(p.near.km, lang === "en" ? p.near.en : p.near[lang])}</>}
                 </span>
               </button>
             </li>

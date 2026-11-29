@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LatLon } from "@/lib/map/geo";
 import { GIBS_LAYERS, MID_SEASON, NDVI_STOPS, type ViewMode } from "@/lib/map/gibs";
 import { copy, useLang } from "@/lib/i18n/lang";
-import { fullDate, LOCALE, type Lang } from "@/lib/i18n/format";
+import { dayMonth, fullDate, LOCALE, type Lang } from "@/lib/i18n/format";
 import { formatWindow } from "@/lib/indices/format";
 import { DEFAULT_SEASON } from "@/lib/indices/season";
 import styles from "./MapTools.module.css";
@@ -105,6 +105,53 @@ const T = copy(
     lon: "Долгота (° в. д.)",
     usePoint: "Выбрать точку",
   },
+  {
+    modes: { map: "Карта", satellite: "Спутник", ndvi: "Өсімдік жасылдығы" } as Record<ViewMode, string>,
+    mapView: "Карта көрінісі",
+    imageOf: (date: string) => `Сурет: ${date} · NASA GIBS`,
+    composite: " · 8 күндік жиынтық",
+    midSeason: "Шілденің ортасы: алқаптар өсіп жатыр.",
+    winter: "Қазір алқаптар әдетте жалаңаш немесе қар астында.",
+    showSummer: (day: string) => `${day} суретін көрсету`,
+    unavailable: (y: number) => `${y} жылғы суреттер жоқ. Соңғы жыл көрсетілді.`,
+    about: "Сурет туралы",
+    aboutText: (title: string, m: number) =>
+      `${title}, NASA GIBS. Бір нүкте ≈ жердегі ${m} м (9-масштаб). Бұлт пен қар жалаңаш топырақ сияқты көрінуі мүмкін.`,
+    seams: " Сурет бірнеше өтуден құралған, жіктері көрінуі мүмкін.",
+    hls: (date: string) =>
+      ` Жақындатқанда (10+ деңгей) үстінен ${date} маңындағы күндердің айқынырақ NASA HLS суреттері (Landsat 8/9, Sentinel-2, 30 м) түседі, ең жақын күн үстінде. Әр күн аумақтың бір бөлігін ғана қамтиды және бұлтты болуы мүмкін.`,
+    loadError: "Суреттердің бір бөлігі жүктелмеді. Интернет керек.",
+    legendLow: "Жалаңаш немесе құрғақ жер",
+    legendHigh: "Қалың жасыл",
+    ndviNote:
+      "Жасылдық — NDVI индексі (бірліксіз): 0,1-ден (жалаңаш жер, сирек өсімдік) 1,0-ге дейін (қалың жасыл). Түстер: GIBS MODIS NDVI шкаласы. 0-ден төмен (мысалы, су) — мөлдір. Бұлт пен қар да төмен мән береді.",
+    bothNumbers: "Екі сан енгізіңіз, мысалы 53,2 және 63,6.",
+    outside: (a: number, b: number, c: number, d: number) => `Нүкте ${a}–${b}° с. е., ${c}–${d}° ш. б. шегінде болуы керек.`,
+    steps: ["Картаны (+) алқабыңызға дейін жақындатыңыз.", "Алқаптың бұрыштарын айналдыра белгілеңіз (кемінде 3).", "«Дайын» түймесін басыңыз."],
+    drawField: "Алқапты сызу",
+    tapCorners: (n: number) => `Бұрыштарды айналдыра белгілеңіз. Бұрыштар: ${n}${n < 3 ? " (3 керек)" : ""}.`,
+    zoomFirst: "Бұрыш қою үшін картаны жақындатыңыз (+, дөңгелек немесе екі саусақ).",
+    onMap: "«Дайын», «Болдырмау», «Шығу» — картада.",
+    finishField: "Дайын",
+    undoCorner: "Бұрышты болдырмау",
+    cancelDrawing: "Шығу",
+    yourField: "Сіздің алқабыңыз",
+    ha: "га",
+    centre: "Алқап ортасы",
+    centreNote: "Ауа райы — осы нүкте үшін.",
+    ns: "с. е.",
+    ew: "ш. б.",
+    loading: "NASA ауа райы жүктеліп жатыр…",
+    check: "Алқапты тексеру",
+    clear: "Тазарту",
+    whereWeather: "Ауа райы қайдан",
+    whereWeatherText: (win: string) =>
+      `NASA POWER: ондаған км аумақтың орташасы, тек сіздің алқабыңыз емес. Интернет керек; онсыз — тек тізімдегі 4 қала. Маусым (${win}) және көктемгі мен күзгі үсіктердің 15 шілдедегі шекарасы Қазақстанның солтүстігі үшін берілген; басқа жерлерде оларды тексеріңіз.`,
+    enterCoords: "Координаттарды енгізу",
+    lat: "Ендік (° с. е.)",
+    lon: "Бойлық (° ш. б.)",
+    usePoint: "Нүктені таңдау",
+  },
 );
 
 const MODE_IDS: ViewMode[] = ["map", "satellite", "ndvi"];
@@ -135,7 +182,9 @@ const rampPct = (v: number) => ((v - NDVI_MIN) / (NDVI_MAX - NDVI_MIN)) * 100;
 /** "15 July" / "15 июля": the mid-season imagery day (MID_SEASON), without a year. */
 function midSeasonDay(lang: Lang): string {
   const [m, d] = MID_SEASON.split("-").map(Number);
-  return new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2001, m! - 1, d!)));
+  const date = new Date(Date.UTC(2001, m! - 1, d!));
+  // dayMonth writes Kazakh months itself; English and Russian use the full month name here.
+  return lang === "kk" ? dayMonth(lang, date) : new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "long", timeZone: "UTC" }).format(date);
 }
 
 /** Months (1-12) when fields in northern Kazakhstan are usually bare or under snow: November to March. */

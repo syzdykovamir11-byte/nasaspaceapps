@@ -23,6 +23,8 @@ export interface SourcedLine {
   text: string;
   /** The same line in Russian, translated from `text` (not from the source). */
   textRu: string;
+  /** The same line in Kazakh, translated from `text`. */
+  textKk: string;
   source: ActionSourceTag;
   quote: string;
 }
@@ -38,12 +40,14 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
         textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
+        textKk: "Сабан мен аңызақты алқапта қалдырыңыз. Жабық топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
       {
         text: "More cover means more rain soaks in instead of running off.",
         textRu: "Чем лучше почва укрыта, тем больше дождя впитывается, а не стекает.",
+        textKk: "Топырақ неғұрлым жақсы жабылса, жаңбыр соғұрлым көп сіңеді, ағып кетпейді.",
         source: "A1",
         quote: "The percentage of rainwater that infiltrates the soil depends on the amount of soil cover provided.",
       },
@@ -52,6 +56,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Cover crops after harvest use up soil moisture. Worth it on your farm in dry years?",
         textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас в сухие годы?",
+        textKk: "Жинаудан кейінгі жамылғы дақылдар топырақ ылғалын жұмсайды. Құрғақ жылдары мұны сізде жасау тиімді ме?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
       },
@@ -62,6 +67,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
         textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
+        textKk: "Сабан мен аңызақты алқапта қалдырыңыз. Жабық топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
@@ -70,6 +76,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Cover crops after harvest use up soil moisture. Worth it on your farm when the soil is dry?",
         textRu: "Покровные культуры после уборки расходуют влагу почвы. Стоит ли это делать у вас, когда почва сухая?",
+        textKk: "Жинаудан кейінгі жамылғы дақылдар топырақ ылғалын жұмсайды. Топырақ құрғақ кезде мұны сізде жасау тиімді ме?",
         source: "A1",
         quote: "Cover crops are grown during fallow periods, between harvest and planting of commercial crops",
       },
@@ -80,18 +87,21 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Sow annual crops once the risk of spring frost has dropped. Usual frost dates are in the “Frost days” row.",
         textRu: "Сейте однолетние культуры, когда риск весенних заморозков снизился. Обычные даты — в строке «Дни с заморозком».",
+        textKk: "Біржылдық дақылдарды көктемгі үсік қаупі азайғанда егіңіз. Әдеттегі күндер — «Үсікті күндер» жолында.",
         source: "A2",
         quote: "planting annual crops after the probability of frost has diminished in the spring",
       },
       {
         text: "Choose frost-tolerant varieties.",
         textRu: "Выбирайте морозоустойчивые сорта.",
+        textKk: "Үсікке төзімді сорттарды таңдаңыз.",
         source: "A2",
         quote: "selecting varieties that are frost tolerant",
       },
       {
         text: "Pick upper slopes. Remove obstacles that trap cold air.",
         textRu: "Выбирайте верх склона. Убирайте преграды, у которых застаивается холодный воздух.",
+        textKk: "Беткейдің жоғарғы жағын таңдаңыз. Суық ауа тұрып қалатын кедергілерді алып тастаңыз.",
         source: "A2",
         quote:
           "Site selection of frost-free sites (e.g. upper hill slopes are better). / Removing obstacles that cause ponding of cold air is usually also cost-effective.",
@@ -101,6 +111,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Which local varieties tolerate frost? How late can you sow and still harvest before autumn frost?",
         textRu: "Какие местные сорта переносят заморозки? Как поздно можно сеять, чтобы убрать до осенних заморозков?",
+        textKk: "Қандай жергілікті сорттар үсікке шыдайды? Күзгі үсікке дейін жинап үлгеру үшін қаншалықты кеш егуге болады?",
         source: "A2",
         quote: "Late planting to avoid sensitive stages during frost periods",
       },

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { SummaryFacts } from "@/lib/ai/summary";
-import { copy, useLang } from "@/lib/i18n/lang";
+import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import styles from "./RotationSection.module.css";
 
 const T = copy(
@@ -26,6 +26,16 @@ const T = copy(
     label: (model: string, created: string) =>
       `Написано ИИ (Google ${model})${created ? `, ${created}` : ""} по карточкам ниже. Каждое число сверено с карточками. Карточки — главный источник.`,
   },
+  {
+    httpError: (status: number) => `Қорытынды жасалмады (HTTP ${status}).`,
+    noService: "Қорытынды қызметіне қосылу мүмкін болмады. Интернетті тексеріңіз.",
+    title: "Қысқаша",
+    writing: "Төмендегі нұсқалар бойынша қысқа қорытынды жазылып жатыр…",
+    factsBelow: "Барлық деректер төмендегі карточкаларда бар.",
+    tryAgain: "Қайталау",
+    label: (model: string, created: string) =>
+      `ЖИ жазған (Google ${model})${created ? `, ${created}` : ""}, төмендегі карточкалар бойынша. Әр сан карточкалармен тексерілді. Негізгі дереккөз — карточкалар.`,
+  },
 );
 
 type State =
@@ -37,15 +47,15 @@ type State =
 // One request per set of facts per page visit.
 const cache = new Map<string, Extract<State, { s: "done" }>>();
 
-async function requestSummary(key: string, ru: boolean, set: (st: State) => void): Promise<void> {
-  const t = T[ru ? "ru" : "en"];
+async function requestSummary(key: string, lang: Lang, set: (st: State) => void): Promise<void> {
+  const t = T[lang];
   set({ s: "loading" });
   try {
     const res = await fetch("api/summary", { method: "POST", headers: { "Content-Type": "application/json" }, body: key });
     const data = (await res.json().catch(() => ({}))) as { text?: string; model?: string; created?: string; error?: string };
     if (!res.ok || !data.text) {
       // The server writes its errors in English; Russian shows its own plain message.
-      set({ s: "error", message: (!ru && data.error) || t.httpError(res.status) });
+      set({ s: "error", message: (lang === "en" && data.error) || t.httpError(res.status) });
       return;
     }
     const done = { s: "done" as const, text: data.text, model: data.model ?? "Gemini", created: data.created ?? "" };
@@ -60,20 +70,20 @@ async function requestSummary(key: string, ru: boolean, set: (st: State) => void
 export function RotationSummary({ facts }: { facts: SummaryFacts }) {
   const lang = useLang();
   const t = T[lang];
-  const ru = facts.language === "ru";
+  const factsLang = facts.language;
   const key = JSON.stringify(facts);
   const [state, setState] = useState<{ key: string; st: State }>({ key, st: { s: "idle" } });
   const st: State = cache.get(key) ?? (state.key === key ? state.st : { s: "idle" });
 
-  const run = () => void requestSummary(key, ru, (st) => setState({ key, st }));
+  const run = () => void requestSummary(key, factsLang, (st) => setState({ key, st }));
 
   // Runs by itself once the farmer has filled in the rotation; waits a moment so quick changes send one request.
   const idle = st.s === "idle";
   useEffect(() => {
     if (!idle) return;
-    const timer = setTimeout(() => void requestSummary(key, ru, (st) => setState({ key, st })), 800);
+    const timer = setTimeout(() => void requestSummary(key, factsLang, (st) => setState({ key, st })), 800);
     return () => clearTimeout(timer);
-  }, [key, idle, ru]);
+  }, [key, idle, factsLang]);
 
   const lines = st.s === "done" ? st.text.split("\n").map((l) => l.trim()).filter(Boolean) : [];
   const items = lines.filter((l) => l.startsWith("- ")).map((l) => l.slice(2));
