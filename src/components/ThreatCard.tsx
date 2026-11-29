@@ -394,6 +394,81 @@ export function seasonHeadline(lang: Lang, threats: ThreatResult[]): string {
   return threats.map((th, i) => `${lowerAfterFirst(COPY[lang][th.id].title, i)}: ${LEVEL_PHRASE[lang][th.ranking.level]}`).join("; ") + ".";
 }
 
+/** How often a season this bad or worse happened here: restates the 10% / 25% cut-offs in plain words. */
+export const LEVEL_HOW_OFTEN: Record<Lang, Record<Level, string>> = {
+  en: { unusual: "This bad or worse: at most 1 season in 10 here.", watch: "This bad or worse: at most 1 season in 4 here.", normal: "" },
+  ru: { unusual: "Так плохо или хуже бывало не чаще 1 сезона из 10.", watch: "Так плохо или хуже бывало не чаще 1 сезона из 4.", normal: "" },
+};
+
+const ANSWER = copy(
+  {
+    title: "In short",
+    season: (year: number) => `Season ${year}`,
+    allNormal: "no rare problems: nothing was in the worst quarter of seasons here.",
+    sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (usually by ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Days without frost: usually about ${med} (from ${min} to ${max}).`,
+    source: (period: string) => `NASA POWER, ${period}.`,
+  },
+  {
+    title: "Коротко",
+    season: (year: number) => `Сезон ${year}`,
+    allNormal: "без редких проблем: ни один показатель не попал в худшую четверть сезонов здесь.",
+    sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (обычно к ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Дней без заморозков: обычно около ${med} (от ${min} до ${max}).`,
+    source: (period: string) => `NASA POWER, ${period}.`,
+  },
+);
+
+/**
+ * The answer first: three plain lines at the top of the Season tab, all from computed data — how the season went
+ * (worst level, with how often that happens), when spring frosts end (9 of 10 years and usual), and frost-free days
+ * (middle of all years, with range).
+ */
+export function SeasonAnswer({
+  threats,
+  year,
+  latest,
+  frostDates,
+  frostFree,
+  period,
+}: {
+  threats: ThreatResult[];
+  year: number;
+  latest: boolean;
+  frostDates: FrostDates | null;
+  frostFree: { median: number; min: number; max: number } | null;
+  period: string;
+}) {
+  const lang = useLang();
+  const a = ANSWER[lang];
+  const order: Level[] = ["unusual", "watch", "normal"];
+  const worst = order.find((l) => threats.some((th) => th.ranking.level === l)) ?? "normal";
+  const flagged = threats.filter((th) => th.ranking.level === worst);
+  return (
+    <section className={styles.answer} aria-label={a.title}>
+      <ul className={styles.answerList}>
+        <li className={`${styles.headlineItem} ${styles[worst]}`}>
+          <LevelIcon level={worst} />
+          <span>
+            <strong>{a.season(year)}:</strong>{" "}
+            {worst === "normal"
+              ? a.allNormal
+              : `${flagged.map((th) => lowerAfterFirst(COPY[lang][th.id].title, 1)).join(", ")} — ${LEVEL_PHRASE[lang][worst]}.`}
+            {worst !== "normal" && <span className={styles.howOften}> {LEVEL_HOW_OFTEN[lang][worst]}</span>}
+          </span>
+        </li>
+        {frostDates && (
+          <li className={styles.answerItem}>
+            {a.sow(formatDoy(frostDates.spring9of10, lang), formatDoy(frostDates.springMedian, lang))}
+          </li>
+        )}
+        {frostFree && <li className={styles.answerItem}>{a.frostFree(frostFree.median, frostFree.min, frostFree.max)}</li>}
+      </ul>
+      {(frostDates || frostFree) && <p className={styles.answerSource}>{a.source(period)}</p>}
+    </section>
+  );
+}
+
 /** The top of the Season tab: one short line per threat, "Title: plain meaning of its level", with the row's level icon. */
 export function SeasonHeadlineList({ threats }: { threats: ThreatResult[] }) {
   const lang = useLang();

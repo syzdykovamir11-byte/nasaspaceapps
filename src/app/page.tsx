@@ -6,7 +6,7 @@ import { LangSwitch } from "@/components/LangSwitch";
 import switchStyles from "@/components/ThemeSwitch.module.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatWindow } from "@/lib/indices/format";
-import type { Level } from "@/lib/indices/rank";
+import { median, type Level } from "@/lib/indices/rank";
 import { monthStrip } from "@/lib/indices/months";
 import { summarizeSeason } from "@/lib/indices/threats";
 import { MonthStrip } from "@/components/MonthStrip";
@@ -22,8 +22,9 @@ import { centroid, m2ToHa, MIN_DRAW_ZOOM, MIN_FIELD_M2, polygonAreaM2, selfInter
 import { GIBS_LAYERS, gibsTileUrl, hlsStack, imageryDate, latestImageryDate, type ViewMode } from "@/lib/map/gibs";
 import { FieldTools, ImageryNote, ViewSwitch } from "@/components/MapTools";
 import type { DemoPoint, PowerSeries } from "@/lib/power/types";
-import { ROTATION_YEARS, RotationSection, type RotationInput } from "@/components/RotationSection";
-import { ActionsNow, LEVEL_WORD, SeasonHeadlineList, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
+import { ROTATION_YEARS, RotationSection, useRotationFacts, type RotationInput } from "@/components/RotationSection";
+import { RotationSummary } from "@/components/RotationSummary";
+import { ActionsNow, LEVEL_WORD, SeasonAnswer, seasonHeadline, threatTitle, ThreatItem } from "@/components/ThreatCard";
 import threatStyles from "@/components/ThreatCard.module.css";
 import { Tabs } from "@/components/Tabs";
 import { copy, useLang } from "@/lib/i18n/lang";
@@ -65,7 +66,7 @@ const T = copy(
     startHint: "Start: choose a town or draw your field.",
     notEnough: "Not enough full seasons here to compare.",
     pastSeason: " · Past season",
-    areaNote: (since: number) => `Weather for the area, not just your field. Compared with every season since ${since}.`,
+    areaNote: (since: number) => `NASA data for the area, not your exact field. Compared with every season since ${since}. Check with an agronomist.`,
     sourceLine: (through: string) => `Source: NASA POWER, data to ${through}`,
     seasonEnded: " · Season over",
     seasonSoFar: (through: string) => ` · Season in progress: counted to ${through}, may still change`,
@@ -111,6 +112,7 @@ const T = copy(
     results: "Results",
     changeLocation: "Change location",
     yourSeason: "Your season",
+    summaryHint: "Choose a crop for each year below: a short summary in plain words appears here.",
     chooseFirstCrops: "Choose a place first.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
@@ -146,7 +148,7 @@ const T = copy(
     startHint: "Начните: выберите город или нарисуйте поле.",
     notEnough: "Мало полных сезонов для сравнения.",
     pastSeason: " · Прошлый сезон",
-    areaNote: (since: number) => `Погода по округе, а не только по полю. Сравнение со всеми сезонами с ${since} года.`,
+    areaNote: (since: number) => `Данные NASA по округе, а не по вашему полю. Сравнение со всеми сезонами с ${since} года. Сверяйтесь с агрономом.`,
     sourceLine: (through: string) => `Источник: NASA POWER, данные по ${through}`,
     seasonEnded: " · Сезон завершён",
     seasonSoFar: (through: string) => ` · Сезон идёт: посчитано по ${through}, цифры могут измениться`,
@@ -192,6 +194,7 @@ const T = copy(
     results: "Результаты",
     changeLocation: "Сменить место",
     yourSeason: "Ваш сезон",
+    summaryHint: "Выберите культуру на каждый год ниже — здесь появится короткий вывод простыми словами.",
     chooseFirstCrops: "Сначала выберите место.",
     loadError: (what: "places" | "place", network: boolean) =>
       network
@@ -370,6 +373,12 @@ export default function Home() {
   const strip = useMemo(() => (readyData ? monthStrip(readyData) : null), [readyData]);
   const ffy = useMemo(() => (readyData ? frostFreeByYear(readyData) : []), [readyData]);
   const frostDates = useMemo(() => computeFrostDates(ffy), [ffy]);
+  // Frost-free days over all years: middle value and range, for the "In short" box (same numbers as the Crops tab).
+  const rotationFacts = useRotationFacts(readyData, rotation);
+  const frostFree = useMemo(() => {
+    const xs = ffy.map((y) => y.frostFreeDays);
+    return xs.length ? { median: Math.round(median(xs)), min: Math.min(...xs), max: Math.max(...xs) } : null;
+  }, [ffy]);
   const frostPeriod = ffy.length ? `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}` : "";
   const latestYear = summary?.years[summary.years.length - 1];
   // Default days for the sowing check: the shortest FAO value of the first crop in the rotation that has one,
@@ -760,7 +769,14 @@ export default function Home() {
                 ? t.seasonEnded
                 : t.seasonSoFar(fullDate(lang, series.data.end))}
           </p>
-          <SeasonHeadlineList threats={summary.threats} />
+          <SeasonAnswer
+            threats={summary.threats}
+            year={summary.year}
+            latest={summary.year === latestYear}
+            frostDates={frostDates}
+            frostFree={frostFree}
+            period={frostPeriod}
+          />
           <p className={styles.areaNote}>{t.areaNote(summary.years[0]!)}</p>
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
             {t.compareCrops}
@@ -930,6 +946,8 @@ export default function Home() {
         <div role="tabpanel" tabIndex={0} id="results-panel-rotations" aria-labelledby="results-tab-rotations" hidden={tab !== "rotations"}>
           {series && series.state !== "error" ? (
             <>
+              {/* The AI summary goes first: plain words for the options; the cards below stay the reference. */}
+              {rotationFacts ? <RotationSummary facts={rotationFacts} /> : readyData && <p className={styles.muted}>{t.summaryHint}</p>}
               {readyData && ffy.length > 0 && (
                 <SowingCheck ffy={ffy} lat={readyData.lat} input={sowing} onChange={setSowing} defaultDays={defaultDays} />
               )}

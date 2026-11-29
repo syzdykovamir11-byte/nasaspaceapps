@@ -9,7 +9,6 @@ import { median } from "@/lib/indices/rank";
 import { cellSizeKm } from "@/lib/power/grid";
 import type { PowerSeries } from "@/lib/power/types";
 import { buildFacts } from "@/lib/ai/summary";
-import { RotationSummary } from "./RotationSummary";
 import { copy, useLang, type Lang } from "@/lib/i18n/lang";
 import { cropName, OPTION_DISPLAY_TITLE, placeLabel, plural, WATER_WORD } from "@/lib/i18n/format";
 import styles from "./RotationSection.module.css";
@@ -303,6 +302,23 @@ interface Props {
   onChange: (next: RotationInput) => void;
 }
 
+/**
+ * Facts for the AI summary, from the same options the cards show. Used by the page to put the summary at the top of
+ * the Crops tab; null until all rotation years are chosen.
+ */
+export function useRotationFacts(series: PowerSeries | null, input: RotationInput) {
+  const lang = useLang();
+  const ffy = useMemo(() => (series ? frostFreeByYear(series) : []), [series]);
+  const chosenKey = input.years.every((y) => y !== null) ? input.years.join(",") : null;
+  const options = useMemo(
+    () => (chosenKey && ffy.length ? buildOptions(chosenKey.split(","), input.priority, ffy, input.days) : null),
+    [chosenKey, input.priority, ffy, input.days],
+  );
+  if (!series || !options) return null;
+  const period = `${ffy[0]!.year}–${ffy[ffy.length - 1]!.year}`;
+  return buildFacts(options, period, placeLabel(lang, series.id, series.label), input.priority, lang, series.id);
+}
+
 export function RotationSection({ series, input, onChange }: Props) {
   const lang = useLang();
   const t = T[lang];
@@ -407,7 +423,6 @@ export function RotationSection({ series, input, onChange }: Props) {
             <p className={styles.note}>{t.noAlt}</p>
           )}
           {options.length === 2 && <p className={styles.note}>{t.oneAlt}</p>}
-          {series && <RotationSummary facts={buildFacts(options, period, placeLabel(lang, series.id, series.label), priority, lang, series.id)} />}
           <OptionList options={options} period={period} cellText={cellText} />
         </>
       )}
