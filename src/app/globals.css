@@ -389,7 +389,8 @@ html details:not(.glass-off) > summary { border-radius: 18px; }
   color: var(--go-text) !important;
   font-weight: 700;
 }
-.go-next:not([aria-disabled="true"]) { animation: go-pulse 2.4s ease-out infinite; }
+/* Three pulses, then still (motion that does not stop would need a pause control). */
+.go-next:not([aria-disabled="true"]) { animation: go-pulse 2.4s ease-out 3; }
 @keyframes go-pulse {
   0% { box-shadow: 0 0 0 0 var(--go-ring); }
   60% { box-shadow: 0 0 0 10px transparent; }

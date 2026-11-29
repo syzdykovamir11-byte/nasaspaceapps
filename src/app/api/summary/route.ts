@@ -1,4 +1,4 @@
-import { buildFixedParts, checkSummary, isSummaryFacts, KAZAKH_RULES, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
+import { buildFixedParts, checkSummary, isSummaryFacts, KAZAKH_RULES, tidySummary, RUSSIAN_RULES, SYSTEM_PROMPT, userPrompt, type SummaryFacts } from "@/lib/ai/summary";
 
 /**
  * POST /api/summary: plain-language summary of the rotation facts, written by Gemini.
@@ -42,8 +42,9 @@ export async function POST(req: Request): Promise<Response> {
   // Up to 2 attempts: if the first answer fails the fact check, ask again once, naming what failed.
   let feedback = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const r = await generate(key, models, system, userPrompt(facts) + feedback, deadline);
-    if ("error" in r) return json({ error: r.error }, 502);
+    const raw = await generate(key, models, system, userPrompt(facts) + feedback, deadline);
+    if ("error" in raw) return json({ error: raw.error }, 502);
+    const r = { ...raw, text: tidySummary(raw.text) };
     const problems = checkSummary(r.text, facts);
     if (!problems.length) return json({ text: r.text, model: r.model, created: new Date().toISOString().slice(0, 10) }, 200);
     console.error(`Gemini summary rejected (attempt ${attempt}, ${r.model}): ${problems.join("; ")}`);

@@ -37,3 +37,17 @@
   text-align: left;
   white-space: normal;
 }
+
+/* Phones: a sheet along the bottom of the screen, so a "?" near the edge never pushes the text off screen. */
+@media (max-width: 600px) {
+  .pop {
+    position: fixed;
+    top: auto;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+}

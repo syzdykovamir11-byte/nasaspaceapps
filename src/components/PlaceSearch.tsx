@@ -51,7 +51,7 @@ const T = copy(
     outside: "Сіз құрал қамтитын аймақтан тыссыз.",
     region: { akmola: "Ақмола обл.", kostanay: "Қостанай обл.", north: "Солтүстік Қазақстан обл." },
     myPlace: "Менің орным",
-    near: (km: number, town: string) => `${town} қ. шамамен ${km} км`,
+    near: (km: number, town: string) => `${town} қаласынан шамамен ${km} км`,
     source: (d: string) => `Ауылдар тізімі: GeoNames, ${d}. Таңдалған нүктенің ауа райы интернеттен жүктеледі.`,
   },
 );
@@ -85,6 +85,7 @@ export function PlaceSearch({ onPick }: { onPick: (name: string, lat: number, lo
   const nameOf = (p: Settlement) => (lang === "en" ? p.en : p[lang]);
 
   const locate = () => {
+    if (geo.busy) return;
     if (!("geolocation" in navigator)) {
       setGeo({ busy: false, msg: t.noLocation });
       return;

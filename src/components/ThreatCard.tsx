@@ -13,7 +13,7 @@ import styles from "./ThreatCard.module.css";
 export const LEVEL_WORD: Record<Lang, Record<Level, string>> = {
   en: { unusual: "Unusual", watch: "Watch", normal: "Normal" },
   ru: { unusual: "Необычно", watch: "Внимание", normal: "Норма" },
-  kk: { unusual: "Әдеттен тыс", watch: "Назар", normal: "Қалыпты" },
+  kk: { unusual: "Әдеттен тыс", watch: "Байқаңыз", normal: "Қалыпты" },
 };
 
 /** Plain meaning of each level, said next to the level word and in the headline. Same cut-offs as the words. */
@@ -57,7 +57,7 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       description: "Most days in a row with almost no rain or snow.",
       compare: "the dry spell was this long or longer",
       howWeKnow: (w) =>
-        `CDD index (ETCCDI): most days in a row with under 1 mm of rain or snow. Counted only inside the season (${w}).`,
+        `CDD index (ETCCDI): most days in a row with under 1 mm of rain or snow. Counted only inside the season (${w}), so dry spells are cut at its edges.`,
       parameter: "PRECTOTCORR (corrected precipitation)",
       unit: (v) => daysWord("en", v),
       unitUpto: (v) => daysWord("en", v),
@@ -146,7 +146,7 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       format: (v) => v.toFixed(2).replace(".", ","),
       provenance: "NASA POWER · Модельная оценка",
       valueNote: "оценка",
-      dataNote: "Сколько воды доступно культуре, покажет анализ почвы или датчик влажности в поле.",
+      dataNote: "Это не показывает, сколько воды может взять культура. Это покажет анализ почвы или датчик влажности в поле.",
     },
   },
   kk: {
@@ -193,9 +193,9 @@ const COPY: Record<Lang, Record<ThreatResult["id"], Copy>> = {
       rankOne: "ең құрғақ топырақ",
       metricUnit: () => "/ 1 (0 — құрғақ, 1 — суға қаныққан)",
       format: (v) => v.toFixed(2).replace(".", ","),
-      provenance: "NASA POWER · Модельдік баға",
-      valueNote: "баға",
-      dataNote: "Дақылға қанша су қолжетімді екенін топырақ талдауы немесе алқаптағы ылғал датчигі көрсетеді.",
+      provenance: "NASA POWER · Модельдік бағалау",
+      valueNote: "бағалау",
+      dataNote: "Бұл дақыл қанша су ала алатынын көрсетпейді. Мұны топырақ талдауы немесе алқаптағы ылғал датчигі көрсетеді.",
     },
   },
 };
@@ -266,14 +266,14 @@ const UI = copy(
     compareSeasons: "Басқа маусымдар",
     rank: (r: number, of: number, tied: number, rankOne: string) =>
       `${of} маусымның ішінде ${r}-орын${tied > 0 ? `, тағы ${tied} маусыммен тең` : ""} (1 = ${rankOne}).`,
-    worse: (n: number, past: number, others: string, compare: string) => `Басқа ${past} маусымның ${n}-інде (${others}) ${compare}.`,
+    worse: (n: number, past: number, others: string, compare: string) => `Басқа ${past} маусымның ${n} маусымында (${others}) ${compare}.`,
     spread: (med: string, medUnit: string, min: string, max: string, maxUnit: string) =>
-      `Басқа маусымдардың ортасы: шамамен ${med} ${medUnit} (${min}-ден ${max} ${maxUnit} дейін).`,
+      `Басқа маусымдардың ортасы: шамамен ${med} ${medUnit} (ең азы ${min}, ең көбі ${max} ${maxUnit}).`,
     medianNote: (others: string) =>
       `«Ортасы» — ${others} маусымдарының медианасы: оларды ретімен қойғандағы ортасындағы мән. Аралық — ең кішісінен ең үлкеніне дейін.`,
     whatYouCanDo: "Не істеуге болады",
     frostDates: (period: string, sm: string, s9: string, am: string, a9: string) =>
-      `Көктемгі соңғы үсік: әдетте шамамен ${sm}, 10 жылдың 9-ында — ${s9} кешіктірмей. Күзгі алғашқы: әдетте шамамен ${am}, 10 жылдың 9-ында — ${a9} немесе кейін (NASA POWER, ${period}).`,
+      `Көктемгі соңғы үсік: әдетте шамамен ${sm}, 10 жылдың 9-ында ең кеші — ${s9}. Күзгі алғашқы үсік: әдетте шамамен ${am}, 10 жылдың 9-ында ең ерте — ${a9} (NASA POWER, ${period}).`,
     frostDatesNote:
       "Үсікті күн: 2 м биіктіктегі ауа (тор ұяшығы бойынша орташа) 0 °C-тан төмен. «Әдетте» — медианалық жыл. «10 жылдың 9-ында» — көктем үшін 90-процентиль, күз үшін 10-процентиль.",
     askAgronomist: "Агрономнан сұраңыз",
@@ -283,9 +283,9 @@ const UI = copy(
     actionsNone: (latest: boolean, year: number) =>
       `Ерекше кеңес жоқ: ${latest ? "осы маусымда" : `${year} жылы`} бірде-бір көрсеткіш мұндағы маусымдардың ең нашар төрттен біріне кірмеді. Жалпы кеңестер — жоғарыдағы жолдарда.`,
     data: (param: string, lat: string, lon: string, start: string, end: string, dl: string, glat: number, glon: number) =>
-      `Деректер: NASA POWER Daily API, ${param}, нүкте ${lat}° с. е. ${lon}° ш. б., ${start} бастап ${end} дейін, жүктелді ${dl}. Тор ұяшығы ${glat}° × ${glon}°: бұл айналадағы жер, сіздің алқабыңыз емес.`,
+      `Деректер: NASA POWER Daily API, ${param}, нүкте ${lat}° с. е. ${lon}° ш. б., кезең: ${start} – ${end}, жүктелген күні: ${dl}. Тор ұяшығы ${glat}° × ${glon}°: бұл айналадағы жер, сіздің алқабыңыз емес.`,
     colour:
-      "Түс: осы орынның 1981 жылдан бергі маусымдарымен салыстыру. Ең нашар 10% — «Әдеттен тыс», ең нашар 25% — «Назар». Бұл шектерді біз таңдадық; бұл егінге зиян шегі емес.",
+      "Түс: осы орынның 1981 жылдан бергі маусымдарымен салыстыру. Ең нашар 10% — «Әдеттен тыс», ең нашар 25% — «Байқаңыз». Бұл шектерді біз таңдадық; бұл егінге зиян шегі емес.",
     historyCaption: (title: string, unit: string, year: number) => `${title}, ${unit}. Бір баған — бір маусым; ${year} бөлектелген. Оны ашу үшін бағанды басыңыз.`,
   },
 );
@@ -477,34 +477,34 @@ export function seasonHeadline(lang: Lang, threats: ThreatResult[]): string {
 
 /** How often a season this bad or worse happened here: restates the 10% / 25% cut-offs in plain words. */
 export const LEVEL_HOW_OFTEN: Record<Lang, Record<Level, string>> = {
-  en: { unusual: "This bad or worse: at most 1 season in 10 here.", watch: "This bad or worse: at most 1 season in 4 here.", normal: "" },
-  ru: { unusual: "Так плохо или хуже бывало не чаще 1 сезона из 10.", watch: "Так плохо или хуже бывало не чаще 1 сезона из 4.", normal: "" },
-  kk: { unusual: "Мұндай немесе одан нашар 10 маусымның ең көбі 1-інде болған.", watch: "Мұндай немесе одан нашар 4 маусымның ең көбі 1-інде болған.", normal: "" },
+  en: { unusual: "This bad or worse in at most 1 in 10 of the other seasons here.", watch: "This bad or worse in at most 1 in 4 of the other seasons here.", normal: "" },
+  ru: { unusual: "Так плохо или хуже было не больше чем в 1 из 10 других сезонов здесь.", watch: "Так плохо или хуже было не больше чем в 1 из 4 других сезонов здесь.", normal: "" },
+  kk: { unusual: "Мұндай немесе одан нашар мұндағы басқа маусымдардың ең көбі оннан бірінде болған.", watch: "Мұндай немесе одан нашар мұндағы басқа маусымдардың ең көбі төрттен бірінде болған.", normal: "" },
 };
 
 const ANSWER = copy(
   {
     title: "In short",
     season: (year: number) => `Season ${year}`,
-    allNormal: "no rare problems — nothing was in the worst quarter of seasons here.",
-    sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (in a middle year by ${med}).`,
-    frostFree: (med: number, min: number, max: number) => `Days without frost: about ${med} in a middle year (from ${min} to ${max}).`,
+    allNormal: "none of the three measures was in the worst quarter of seasons here.",
+    sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (usually by ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Days without frost: usually about ${med} (from ${min} to ${max} days).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
   {
     title: "Коротко",
     season: (year: number) => `Сезон ${year}`,
-    allNormal: "без редких проблем — ни один показатель не попал в худшую четверть сезонов здесь.",
-    sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (в средний год к ${med}).`,
-    frostFree: (med: number, min: number, max: number) => `Дней без заморозков: около ${med} в средний год (от ${min} до ${max}).`,
+    allNormal: "ни один из трёх показателей не попал в худшую четверть сезонов здесь.",
+    sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (обычно к ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Дней без заморозков: обычно около ${med} (от ${min} до ${max} ${daysWord("ru", max)}).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
   {
     title: "Қысқаша",
     season: (year: number) => `${year} маусымы`,
-    allNormal: "сирек проблемалар жоқ — бірде-бір көрсеткіш мұндағы маусымдардың ең нашар төрттен біріне кірмеді.",
-    sow: (p9: string, med: string) => `Егу: 10 жылдың 9-ында көктемгі үсіктер ${p9} дейін бітті (орташа жылы ${med} дейін).`,
-    frostFree: (med: number, min: number, max: number) => `Үсіксіз күндер: орташа жылы шамамен ${med} (${min}-ден ${max}-ге дейін).`,
+    allNormal: "үш көрсеткіштің бірде-бірі мұндағы маусымдардың ең нашар төрттен біріне кірмеді.",
+    sow: (p9: string, med: string) => `Егу: 10 жылдың 9-ында көктемгі үсіктердің соңғы күні — ${p9} (әдетте ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Үсіксіз күндер: әдетте шамамен ${med} (ең азы ${min}, ең көбі ${max} күн).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
 );
@@ -533,7 +533,8 @@ export function SeasonAnswer({
   const a = ANSWER[lang];
   const order: Level[] = ["unusual", "watch", "normal"];
   const worst = order.find((l) => threats.some((th) => th.ranking.level === l)) ?? "normal";
-  const flagged = threats.filter((th) => th.ranking.level === worst);
+  // Every row that is not normal, worst first, each with its own level phrase.
+  const flagged = threats.filter((th) => th.ranking.level !== "normal").sort((x, y) => order.indexOf(x.ranking.level) - order.indexOf(y.ranking.level));
   return (
     <section className={styles.answer} aria-label={a.title}>
       <ul className={styles.answerList}>
@@ -543,7 +544,7 @@ export function SeasonAnswer({
             <strong>{a.season(year)}:</strong>{" "}
             {worst === "normal"
               ? a.allNormal
-              : `${flagged.map((th) => lowerAfterFirst(COPY[lang][th.id].title, 1)).join(", ")} — ${LEVEL_PHRASE[lang][worst]}.`}
+              : `${flagged.map((th) => `${lowerAfterFirst(COPY[lang][th.id].title, 1)} — ${LEVEL_PHRASE[lang][th.ranking.level]}`).join("; ")}.`}
             {worst !== "normal" && <span className={styles.howOften}> {LEVEL_HOW_OFTEN[lang][worst]}</span>}
           </span>
         </li>

@@ -90,7 +90,7 @@ const T = copy(
     notKnow: "What we don't know",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Your field. Numbers are averages over about ${ns} × ${ew} km, so a hollow, slope or lake nearby is not seen.`,
-      "Measurements on your farm. NASA POWER is a model estimate (MERRA-2 reanalysis), checked against one station (Kustanai).",
+      "Measurements on your farm. NASA POWER is a model estimate (MERRA-2 reanalysis), checked against one weather station (Kustanai) near one of the saved towns only.",
       `Crop damage or yield. “Unusual” means unusual here since ${since}, not that crops were harmed.`,
       "Soil type, pests, prices, markets: no data.",
       "The future. Past seasons only; not a forecast.",
@@ -171,7 +171,7 @@ const T = copy(
     notKnow: "Чего мы не знаем",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Ваше поле. Цифры — среднее примерно по ${ns} × ${ew} км, поэтому низину, склон или озеро рядом не видно.`,
-      "Замеры в хозяйстве. NASA POWER — модельная оценка (реанализ MERRA-2), сверенная с одной станцией (Кустанай).",
+      "Замеры в хозяйстве. NASA POWER — модельная оценка (реанализ MERRA-2), сверена только с одной метеостанцией (Кустанай) у одного из сохранённых городов.",
       `Вред посевам и урожай. «Необычно» — необычно здесь с ${since} года, а не вред посевам.`,
       "Тип почвы, вредители, цены, рынки: данных нет.",
       "Будущее. Только прошлые сезоны, это не прогноз.",
@@ -205,7 +205,7 @@ const T = copy(
     loadingMap: "Карта жүктеліп жатыр…",
     mapUnavailable: "Карта қолжетімсіз",
     yourField: "Сіздің алқабыңыз",
-    crosses: "Сызықтар қиылысады. Бұрыштарды ретімен қойыңыз немесе болдырмаңыз.",
+    crosses: "Сызықтар қиылысады. Бұрыштарды ретімен қойыңыз немесе соңғы бұрышты алып тастаңыз.",
     tooSmall: "Алқап үшін тым кішкентай. Бұрыштарды алшақтатыңыз.",
     loadingPower: "NASA ауа райы жүктеліп жатыр…",
     status: (year: number, latest: boolean, place: string, parts: string) => `${year} маусымы${latest ? " (соңғы)" : ""}, ${place}. ${parts}`,
@@ -230,9 +230,9 @@ const T = copy(
     notEnough: "Салыстыру үшін толық маусымдар аз.",
     pastSeason: " · Өткен маусым",
     areaNote: (since: number) => `NASA деректері аумақ бойынша, сіздің алқабыңыз бойынша емес. ${since} жылдан бергі барлық маусымдармен салыстыру. Агрономмен ақылдасыңыз.`,
-    sourceLine: (through: string) => `Дереккөз: NASA POWER, ${through} дейінгі деректер`,
+    sourceLine: (through: string) => `Дереккөз: NASA POWER, соңғы дерек күні — ${through}`,
     seasonEnded: " · Маусым аяқталды",
-    seasonSoFar: (through: string) => ` · Маусым жүріп жатыр: ${through} дейін есептелді, сандар өзгеруі мүмкін`,
+    seasonSoFar: (through: string) => ` · Маусым жүріп жатыр: соңғы дерек күні — ${through}, сандар өзгеруі мүмкін`,
     compareCrops: "Дақылдарды салыстыру",
     fieldHealth: "Маусым қалай өтті",
     monthly: "Айлар бойынша әдеттегі жыл",
@@ -240,7 +240,7 @@ const T = copy(
     sourcesTitle: "Сандар қайдан",
     sourcesIntro: "Тексеру үшін — сізге немесе агрономға.",
     sourcesMain: (since: string | null) => [
-      `Ауа райы және топырақ ылғалы: NASA POWER — NASA-ның аумақ бойынша есебі, күн сайын${since ? `, ${since} бастап` : ""}.`,
+      `Ауа райы және топырақ ылғалы: NASA POWER — NASA-ның аумақ бойынша есебі, күн сайын${since ? `, басталуы — ${since}` : ""}.`,
       "Дақылдар (өсу мерзімі, су, азот): БҰҰ ФАО және Саскачеван үкіметі.",
       "Жердің жай-күйі: Қазақстанның қоршаған орта туралы ұлттық баяндамасы (Экология министрлігі) және БҰҰ деректері (UNCCD).",
     ],
@@ -252,7 +252,7 @@ const T = copy(
     notKnow: "Біз не білмейміз",
     notKnowItems: (ns: number, ew: number, since: number) => [
       `Сіздің алқабыңыз. Сандар — шамамен ${ns} × ${ew} км аумақтың орташасы, сондықтан маңайдағы ойпат, беткей немесе көл көрінбейді.`,
-      "Шаруашылықтағы өлшемдер. NASA POWER — модельдік баға (MERRA-2 реанализі), бір станциямен (Қостанай) салыстырылған.",
+      "Шаруашылықтағы өлшемдер. NASA POWER — модельдік бағалау (MERRA-2 реанализі), тек бір сақталған қала маңындағы бір метеостанциямен (Қостанай) салыстырылған.",
       `Егінге зиян және өнім. «Әдеттен тыс» — ${since} жылдан бері осында әдеттен тыс, егінге зиян емес.`,
       "Топырақ түрі, зиянкестер, бағалар, нарықтар: деректер жоқ.",
       "Болашақ. Тек өткен маусымдар, бұл болжам емес.",
@@ -389,7 +389,8 @@ export default function Home() {
         const lon = Number(q.get("lon"));
         // Number("") is 0, so empty values must not count as a point at 0, 0.
         if (!place && q.get("lat")?.trim() && q.get("lon")?.trim() && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-          const name = q.get("name")?.trim().slice(0, 80);
+          // A place name from a shared link: letters, digits, spaces and a few marks only, kept short.
+          const name = q.get("name")?.replace(/[^p{L}p{N} .,'’()-]/gu, "").trim().slice(0, 60);
           setField({ ring: null, center: [lat, lon], areaHa: null, ...(name ? { name } : {}) });
           setSelected("field");
         }
@@ -485,8 +486,18 @@ export default function Home() {
   }, [selected, example, field, seasonYear, summary?.year, rotation.years, rotation.priority, sowing]);
   useEffect(() => {
     if (!urlRead) return;
-    const path = `${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
-    if (path !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(window.history.state, "", path);
+    // Debounced: dragging the sowing bar changes the address many times a second, and Safari throws after
+    // about 100 history calls in a short time.
+    const timer = setTimeout(() => {
+      const path = `${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
+      if (path === `${window.location.pathname}${window.location.search}`) return;
+      try {
+        window.history.replaceState(window.history.state, "", path);
+      } catch {
+        // The address is only a convenience; the page keeps working without it.
+      }
+    }, 300);
+    return () => clearTimeout(timer);
   }, [shareQuery, urlRead]);
   // Only used by the share bar and the print sheet, which render after the place's data has loaded (client only).
   const shareUrl = typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
@@ -709,6 +720,7 @@ export default function Home() {
             onTypedPoint={(c) => replaceField({ ring: null, center: c, areaHa: null })}
             checking={selected === "field" && series?.state === "loading"}
             checked={selected === "field" && series?.state === "ready"}
+            highlightDraw={!selected || example}
           />
         </>
       )}
@@ -717,7 +729,7 @@ export default function Home() {
 
   const viewBlock = (
     <section aria-labelledby="view" className={styles.block}>
-      <h2 id="view">{t.mapView} <Hint term="greenness" /></h2>
+      <h2><span id="view">{t.mapView}</span> <Hint term="greenness" /></h2>
       <ViewSwitch
         mode={viewMode}
         onChange={(m) => {

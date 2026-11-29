@@ -100,30 +100,30 @@ const T = copy(
   {
     title: "Қашан егу керек",
     lead: "Егу күнін және өсу мерзімін таңдаңыз. Неше жыл үсіксіз өткенін көрсетеміз.",
-    spring: (med: string, p9: string) => `Көктемгі соңғы үсік: әдетте ${med} дейін; 10 жылдың 9-ында — ${p9} кешіктірмей.`,
-    autumn: (med: string, p9: string) => `Күзгі алғашқы үсік: әдетте ${med} кейін; 10 жылдың 9-ында — ${p9} ерте емес.`,
+    spring: (med: string, p9: string) => `Көктемгі соңғы үсік: әдетте — ${med}; 10 жылдың 9-ында ең кеші — ${p9}.`,
+    autumn: (med: string, p9: string) => `Күзгі алғашқы үсік: әдетте — ${med}; 10 жылдың 9-ында ең ерте — ${p9}.`,
     datesSource: (period: string) => `Үсік күндері: NASA POWER, ${period}.`,
     sowLabel: "Егу күні",
     daysLabel: "Жинауға дейінгі күндер",
-    harvest: (d: string) => `Жинау шамамен ${d}`,
+    harvest: (d: string) => `Жинау: шамамен ${d}`,
     harvestLate: "Жинау 31 желтоқсаннан кейін",
-    sowDefault: "10 жылдың 9-ында көктемгі үсік біткен күннен кейінгі күн тұр.",
-    sowClamped: (d: string) => `${d} тұр — жүгірткідегі ең жақын күн.`,
-    sowClampedMore: (d: string) => `Неліктен егу ${d} бастап: көктемгі үсік біткеннен кейінгі күн (10 жылдың 9-ы) жүгірткіге сыймайды, ең жақын күн алынды.`,
-    daysDefault: (crop: string, n: number) => `${n} ${daysWord("kk", n)} тұр — FAO бойынша «${crop}» үшін ең қысқа мерзім. Өз сортыңызға қарай түзетіңіз.`,
+    sowDefault: "Әдепкі: 10 жылдың 9-ында көктемгі үсік біткеннен кейінгі күн.",
+    sowClamped: (d: string) => `${d} қойылды — жүгірткідегі ең жақын күн.`,
+    sowClampedMore: (d: string) => `Неліктен егу күні — ${d}: көктемгі үсік біткеннен кейінгі күн (10 жылдың 9-ы) жүгірткіге сыймайды, ең жақын күн алынды.`,
+    daysDefault: (crop: string, n: number) => `${n} ${daysWord("kk", n)} қойылды — FAO бойынша «${crop}» үшін ең қысқа мерзім. Өз сортыңызға қарай түзетіңіз.`,
     yours: "Сіздің мәніңіз.",
     reset: "Қалпына келтіру",
-    result: (ok: number, total: number) => `${total} жылдың ${ok}`,
-    resultText: (period: string) => `ішінде егуден жинауға дейін үсік болмады (${period}, NASA POWER).`,
-    limitShort: "Өткен жылдар бойынша: болжам емес және өнім бағасы емес. Ауа райы аумақ бойынша, дәл сіздің алқабыңыз бойынша емес.",
+    result: (ok: number, total: number) => `${total} жылдың ${ok} жылында`,
+    resultText: (period: string) => `егуден жинауға дейін үсік болмады (${period}, NASA POWER).`,
+    limitShort: "Өткен жылдар бойынша: бұл болжам емес, өнім көлемін де бағаламайды. Ауа райы аумақ бойынша, дәл сіздің алқабыңыз бойынша емес.",
     more: "Толығырақ",
     yearsTitle: "Үсік болған жылдар",
     springYears: "Егу күні немесе одан кейін үсік",
     autumnYears: "Жинауға дейін үсік",
     none: "жоқ",
     dragHint: "Жолақты сүйреуге болады: ортасынан — егу күні, шеттерінен — мерзім.",
-    earlier: "Бір күн ерте",
-    later: "Бір күн кеш",
+    earlier: "Бір күн ертерек",
+    later: "Бір күн кешірек",
     fewer: "Бір күн аз",
     more1: "Бір күн көп",
     legendRisk: "Үсік болуы мүмкін",
@@ -131,7 +131,7 @@ const T = copy(
     legendMedian: "Әдеттегі күн",
     legendMore: "Штрихтау — көктемгі «10 жылдың 9-ы» күніне дейін және күзгісінен кейін. Пунктир — әдеттегі күндер. «Әдетте» — медиана: жылдардың жартысында ертерек, жартысында кешірек.",
     limits: (ns: number, ew: number) =>
-      `Мұнда үсік — 2 м биіктіктегі ауаның 0 °C-тан төмен болуы, шамамен ${ns} × ${ew} км аумақтың орташасы (NASA POWER), сіздің алқаптағы өлшем емес. Көп дақыл әлсіз үсікке шыдайды.`,
+      `Мұнда үсік — 2 м биіктіктегі ауаның 0 °C-тан төмен болуы, шамамен ${ns} × ${ew} км аумақтың орташасы (NASA POWER), сіздің алқаптағы өлшем емес. Көптеген дақылдар әлсіз үсікке шыдайды.`,
     sourceMore: (period: string) => `Көрсеткіш: NASA POWER T2M_MIN (2 м биіктіктегі тәуліктік ең төмен ауа температурасы), күн сайын, ${period}.`,
     noData: "Бұл орын үшін үсікті тексеруге толық жылдар аз.",
   },
@@ -216,8 +216,10 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
       if (next !== days) setDays(next);
     } else {
       // Left end: keep the harvest date, so the days shrink or grow by the same amount.
-      const nextSow = clamp(d.sow + delta, SOW_MIN, SOW_MAX);
-      const nextDays = clamp(d.days - (nextSow - d.sow), DAYS_MIN, DAYS_MAX);
+      // Keep the harvest date: the sowing date may only move as far as the days allow.
+      const harvest = d.sow + d.days;
+      const nextSow = clamp(d.sow + delta, Math.max(SOW_MIN, harvest - DAYS_MAX), Math.min(SOW_MAX, harvest - DAYS_MIN));
+      const nextDays = harvest - nextSow;
       if (nextSow !== sow || nextDays !== days) onChange({ ...input, sow: nextSow, days: nextDays });
     }
   };

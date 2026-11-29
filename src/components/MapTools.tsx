@@ -146,7 +146,7 @@ const T = copy(
     clear: "Тазарту",
     whereWeather: "Ауа райы қайдан",
     whereWeatherText: (win: string) =>
-      `NASA POWER: ондаған км аумақтың орташасы, тек сіздің алқабыңыз емес. Интернет керек; онсыз — тек тізімдегі 4 қала. Маусым (${win}) және көктемгі мен күзгі үсіктердің 15 шілдедегі шекарасы Қазақстанның солтүстігі үшін берілген; басқа жерлерде оларды тексеріңіз.`,
+      `NASA POWER: ондаған км аумақтың орташасы, тек сіздің алқабыңыз емес. Интернет керек; онсыз — тек тізімдегі 4 қала. Егіс маусымы (${win}) және көктемгі мен күзгі үсіктердің 15 шілдедегі шекарасы Қазақстанның солтүстігі үшін берілген; басқа жерлерде оларды тексеріңіз.`,
     enterCoords: "Координаттарды енгізу",
     lat: "Ендік (° с. е.)",
     lon: "Бойлық (° ш. б.)",
@@ -296,6 +296,7 @@ export function FieldTools({
   onTypedPoint,
   checking,
   checked = false,
+  highlightDraw = true,
 }: {
   drawing: boolean;
   draftCount: number;
@@ -312,6 +313,8 @@ export function FieldTools({
   checking: boolean;
   /** True once this field's result is on screen: the check button then stops being the next step. */
   checked?: boolean;
+  /** Green "next step" look on Draw only while the farmer has not picked a place yet (or sees the example). */
+  highlightDraw?: boolean;
 }) {
   const lang = useLang();
   const t = T[lang];
@@ -357,7 +360,7 @@ export function FieldTools({
               <li key={s}>{s}</li>
             ))}
           </ol>
-          <button ref={startRef} type="button" className={`${styles.primary} go-next`} onClick={onStart}>
+          <button ref={startRef} type="button" className={`${styles.primary} ${highlightDraw ? "go-next" : ""}`} onClick={onStart}>
             {t.drawField}
           </button>
         </div>

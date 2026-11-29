@@ -40,7 +40,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
         textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
-        textKk: "Сабан мен аңызақты алқапта қалдырыңыз. Жабық топырақтан ылғал азырақ буланады.",
+        textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },
@@ -67,7 +67,7 @@ export const ACTIONS: Record<ThreatId, { doNow: SourcedLine[]; askAgronomist: So
       {
         text: "Leave straw and stubble on the field. Covered soil loses less water to evaporation.",
         textRu: "Оставляйте солому и стерню на поле. Из укрытой почвы испаряется меньше влаги.",
-        textKk: "Сабан мен аңызақты алқапта қалдырыңыз. Жабық топырақтан ылғал азырақ буланады.",
+        textKk: "Сабан мен аңызды алқапта қалдырыңыз. Жабылған топырақтан ылғал азырақ буланады.",
         source: "A1",
         quote: "inhibits the evaporation of soil moisture",
       },

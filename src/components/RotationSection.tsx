@@ -306,12 +306,12 @@ const T = copy(
     ffQ: "Үсіктер арасында неше күн?",
     ffTypicalA: "Әдетте ",
     ffTypicalB: (med: number) => `${med} ${plural("kk", med, ["күн"])}`,
-    ffTypicalC: (min: number, max: number, period: string) => ` (медиана), ${min}-ден ${max} ${daysN("kk", max)} дейін (${period}, NASA POWER).`,
-    ff9: (s: string, a: string) => ` 10 жылдың 9-ында көктемгі үсіктер ${s} кешіктірмей бітті, ал күзгілері ${a} немесе кейін басталды.`,
+    ffTypicalC: (min: number, max: number, period: string) => ` (медиана), ${min}–${max} күн (${period}, NASA POWER).`,
+    ff9: (s: string, a: string) => ` 10 жылдың 9-ында көктемгі үсіктердің ең кеш соңы — ${s}, ал күзгілердің ең ерте басы — ${a}.`,
     ffHow:
       "15 шілдеге дейінгі 0 °C-тан төмен соңғы күннен 15 шілдеде немесе одан кейінгі алғашқы осындай күнге дейін. 2 м биіктіктегі ауаның тәуліктік ең төмен температурасы, тор ұяшығы бойынша орташа. Бұл үлкен аумақ үстіндегі ауадағы үсік, сіздің алқаптың топырағындағы емес.",
     ffNoFrost: (n: number, total: number) =>
-      ` ${total} ${yearsN("kk", total)} ішінде ${n} жылы көктемгі немесе күзгі үсік болмады; онда 1 қаңтардан немесе 31 желтоқсанға дейін санаймыз.`,
+      ` ${total} жылдың ${n} жылында көктемгі немесе күзгі үсік болмады; онда есеп 1 қаңтардан басталады немесе 31 желтоқсанда аяқталады.`,
     daysQ: "Жинауға дейінгі күндер қайдан?",
     daysA1: "FAO әлемдік анықтамалығынан; FAO оны өзі шамамен деп атайды және жергілікті мәндерді ұсынады",
     daysA2: "Өз сорттарыңыздың мерзімін «Жинауға дейінгі күндер (міндетті емес)» өрісіне енгізіңіз. Сонда өткен жылдардың нешеуінде үсіксіз сонша күн болғанын есептейміз.",
@@ -324,16 +324,16 @@ const T = copy(
     read: "оқылды",
     changeText: (i: number, to: string, from: string) => `${i}-жыл: ${from} → ${to}`,
     chipFrost: (atMost: boolean, n: number, total: number) =>
-      `Үсіксіз күндер жетеді: ${total} ${yearsN("kk", total)} ішінде ${atMost ? "ең көбі " : ""}${n}`,
+      `Үсіксіз күндер жетеді: ${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында`,
     chipFrostUnknown: "Үсіксіз күндер жете ме: белгісіз",
     chipWater: (w: keyof (typeof WATER_WORD)["en"]) =>
       ({ less: "Қазіргіден су азырақ", "about the same": "Су шамамен бірдей", more: "Қазіргіден су көбірек", unknown: "Су: белгісіз" })[w],
     addsN: "Топыраққа азот бере алады",
     noN: "Азот қоспайды",
     tapOption: (period: string) => `Нұсқаны басыңыз — себебін көрсетеміз. Үсіктер: NASA POWER, ${period}. Дақылдар: FAO анықтамалығы (БҰҰ)`,
-    notUsed: (min: number, max: number, cur: string) => `Қабылданбады: ${min}-ден ${max}-ге дейінгі бүтін күн саны. Әзірге ${cur} тұр.`,
+    notUsed: (min: number, max: number, cur: string) => `Қабылданбады: ${min}–${max} аралығындағы бүтін күн санын енгізіңіз. Қазір қолданылатыны: ${cur}.`,
     noValue: "мәнсіз",
-    faoGuide: (r: string, mine: boolean) => `FAO анықтамалығы: ${r}${mine ? " · сіздің мәніңіз тұр" : ""}`,
+    faoGuide: (r: string, mine: boolean) => `FAO анықтамалығы: ${r}${mine ? " · сіздің мәніңіз қолданылады" : ""}`,
     usingYours: "Сіздің мәніңіз (FAO-да мерзім жоқ)",
     noPeriod: "FAO-да мерзім жоқ — өзіңіздікін енгізіңіз",
     wholeDays: (min: number, max: number) => `. Бүтін күндер, ${min}–⁠${max}.`,
@@ -349,7 +349,7 @@ const T = copy(
     reasonLegume: (to: string) => ` «${to}» — бұршақ тұқымдас, топыраққа азот бере алады.`,
     reasonWater: (to: string, from: string, less: boolean) =>
       less ? ` «${to}» дақылына «${from}» дақылынан су азырақ керек (FAO).` : ` «${to}» дақылына «${from}» дақылынан су сәл азырақ керек (FAO).`,
-    reasonSeason: (to: string, from: string) => ` «${to}» үшін үсіксіз күндер «${from}» үшінге қарағанда жиірек жетті.`,
+    reasonSeason: (to: string, from: string) => ` «${to}» үшін үсіксіз күндер «${from}» дақылына қарағанда жиірек жетті.`,
     reasonFamily: (to: string) => ` Мұнда туыс дақылдар қатар келді; «${to}» — басқа тұқымдастан.`,
     more: "Толығырақ",
     ruleLegume: "Біздің ереже: дәнді дақылдан кейін дәнді келетін жерге бұршақ тұқымдас қоямыз — ол топыраққа азот бере алады.",
@@ -361,12 +361,12 @@ const T = copy(
     factEvery: "Барлық дақылға үсіксіз күндер жеткен жылдар",
     factUnknown: "Белгісіз: бұл дақылдар үшін жинауға дейінгі күндер жоқ",
     factAtMost: (n: number, total: number, period: string, names: string) =>
-      `${total} ${yearsN("kk", total)} ішінде ең көбі ${n} (${period}); деректер жоқ: ${names}`,
-    factFits: (n: number, total: number, period: string) => `${total} ${yearsN("kk", total)} ішінде ${n} (${period})`,
+      `${total} жылдың ең көбі ${n} жылында (${period}); деректер жоқ: ${names}`,
+    factFits: (n: number, total: number, period: string) => `${total} жылдың ${n} жылында (${period})`,
     hardest: (name: string) => `Ең ұзақ өседі: ${name}`,
     longEnoughFor: (name: string) => `${capitalize(name)}: үсіксіз күндер жетеді`,
     unknown: "Белгісіз",
-    nOfYears: (n: number, total: number) => `${total} ${yearsN("kk", total)} ішінде ${n}`,
+    nOfYears: (n: number, total: number) => `${total} жылдың ${n} жылында`,
     waterNeed: (pair: string | null) => `Су қажеттілігі${pair ? `: ${pair}` : " қазіргімен салыстырғанда"}`,
     vs: (a: string, b: string) => `${a} / ${b}`,
     waterUnknown: "Белгісіз (FAO-да дақылдардың біреуіне мән жоқ)",
@@ -377,12 +377,12 @@ const T = copy(
     addsNTitle: "Топыраққа азот бере алады",
     yes: (names: string) => `Иә (${names})`,
     no: "Жоқ",
-    caveat: "Үсік — аумақ бойынша 0 °C-тан төмен ауа (NASA POWER). Көп дақыл әлсіз үсікке шыдайды.",
+    caveat: "Үсік — аумақ бойынша 0 °C-тан төмен ауа (NASA POWER). Көптеген дақылдар әлсіз үсікке шыдайды.",
     evidence: "Сандар қайдан",
     faoPeriod: (r: string) => `FAO бойынша өсу мерзімі ${r}`,
     noFaoPeriod: "FAO-да өсу мерзімі жоқ",
     usingDays: (d: number, mine: boolean, n: number, total: number) =>
-      `${d} ${plural("kk", d, ["күн"])} болғанда (${mine ? "сіздің мәніңіз" : "FAO минимумы"}) үсіктер арасындағы күндер ${total} ${yearsN("kk", total)} ішінде ${n} жылы жетті (NASA POWER).`,
+      `${d} ${plural("kk", d, ["күн"])} болғанда (${mine ? "сіздің мәніңіз" : "FAO минимумы"}) үсіктер арасындағы күндер ${total} жылдың ${n} жылында жетті (NASA POWER).`,
     waterIrrigated: (r: string) => `Суарғанда маусымына су ${r}`,
     rooting: (r: string) => `Тамыр тереңдігі ${r}`,
     sask: (name: string, pct: number, r: string) => `${name}: Саскачеванда (Канада) өсімдік азотының ${pct}%-ы ауадан, ${r} байланысады`,
@@ -466,7 +466,7 @@ export function RotationSection({ series, input, onChange }: Props) {
 
   return (
     <section aria-labelledby="rotations" className={styles.section}>
-      <h2 id="rotations">{t.compare} <Hint term="rotation" /></h2>
+      <h2><span id="rotations">{t.compare}</span> <Hint term="rotation" /></h2>
       {series && ffy.length === 0 && (
         <p className={styles.note}>
           {t.noYear}

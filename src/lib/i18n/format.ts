@@ -172,9 +172,9 @@ export const OPTION_DISPLAY_TITLE: Record<Lang, Record<keyof (typeof OPTION_TITL
   },
   kk: {
     current: "Қазіргідей",
-    legume: "Бұршақ тұқымдасын қосу (бұршақ)",
+    legume: "Бұршақ тұқымдас дақыл қосу",
     water: "Су азырақ керек",
     season: "Үсіксіз күндер жиірек жетеді",
-    family: "Туыс дақылдар қатар емес",
+    family: "Туыс дақылдарды қатар екпеу",
   },
 };

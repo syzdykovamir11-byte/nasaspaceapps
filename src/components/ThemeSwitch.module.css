@@ -77,3 +77,6 @@
 
 /* Theme switch: same pink-to-blue glass as every other button (no separate colour). */
 .cool {}
+
+/* The 3-way language switch moves its knob with an inline transform; keep its width while pressed so it stays inside. */
+.track[data-three]:active .knob { width: var(--knob); }

@@ -89,8 +89,8 @@ const W = {
   },
   kk: {
     change: (i: number, to: string, from: string) => `${i}-жыл: ${from} → ${to}`,
-    fits: (atMost: boolean, n: number, total: number, by: string) => `${total} жылдың ${atMost ? "ең көбі " : ""}${n}, шектейтін: ${by}`,
-    nOf: (n: number, total: number) => `${total} жылдың ${n}`,
+    fits: (atMost: boolean, n: number, total: number, by: string) => `${total} жылдың ${atMost ? "ең көбі " : ""}${n} жылында, шектейтін: ${by}`,
+    nOf: (n: number, total: number) => `${total} жылдың ${n} жылында`,
     unknown: "белгісіз",
     noPeriod: (n: string) => `FAO өсу кезеңі жоқ: ${n}`,
     noWater: (n: string) => `FAO су мәні жоқ: ${n}`,
@@ -183,9 +183,10 @@ Russian output:
 - The land line starts with "Земли в области:" instead of "Land in this region:".
 - Write the whole answer in plain, simple Russian, as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
 - Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Перед решением:".
-- Say "дни между заморозками" for the days between the last spring frost and the first autumn frost, "добавляет азот в почву" for a nitrogen-fixing legume, "потребность в воде" for FAO water need.
+- Say "хватает дней без заморозков" for enough frost-free days, "может добавить азот в почву" for a pea-type crop, "нужно меньше воды" / "воды примерно столько же" / "нужно больше воды" for water. Write crop names with a small letter inside a sentence. Talk to the farmer as "вы".
 - Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
-- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.`;
+- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
+- A good line looks like this (N and M stand for numbers from the JSON): "- Добавить бобовую (горох и похожие): горох может добавить азот в почву. Дней без заморозков ему хватало в N из M лет, воды нужно меньше. [NASA POWER, C1, C3]"`;
 
 export const KAZAKH_RULES = `
 
@@ -193,36 +194,53 @@ Kazakh output:
 - The land line starts with "Облыстағы жерлер:" instead of "Land in this region:".
 - Write the whole answer in plain, simple Kazakh (Cyrillic), as for a 12-year-old: short sentences, everyday words. Ignore the "plain English" rule above; every other rule still applies.
 - Keep the format: one line per option starting with "- ", the option title from the JSON and a colon. The last line starts with "Шешім алдында:".
-- Say "үсіктер арасындағы күндер" for the days between the last spring frost and the first autumn frost, "топыраққа азот қосады" for a nitrogen-fixing legume, "су қажеттілігі" for FAO water need.
+- Say "үсіксіз күндер жетеді" for enough frost-free days, "топыраққа азот бере алады" for a pea-type crop, "су азырақ керек" / "су шамамен бірдей" / "су көбірек керек" for water. Write crop names with a small letter inside a sentence. Talk to the farmer as "сіз".
 - Write numbers as digits exactly as in the JSON, with no spaces or other separators inside a number (write 1000, not 1 000).
-- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.`;
+- Source tags stay exactly as in the JSON, in Latin letters, in square brackets, for example [NASA POWER, C1]. Never translate them.
+- A good line looks like this (N and M stand for numbers from the JSON): "- Бұршақ тұқымдас дақыл қосу (бұршақ т.б.): бұршақ топыраққа азот бере алады. Оған M жылдың N жылында үсіксіз күндер жетті, су азырақ керек. [NASA POWER, C1, C3]"`;
 
 export const SYSTEM_PROMPT = `You explain a crop rotation comparison to a farmer in northern Kazakhstan. The farmer has no technical background and may read English as a second language.
 
 Content rules:
 - Use only the facts in the JSON you are given. Do not add facts, numbers, crops, dates, yields, prices, income, or advice that is not in the JSON.
-- Give the key numbers for each option. Current rotation: in how many years there were enough days between frosts. Alternative: the new crop's and the old crop's years from "changedCropFit", and the water need in mm from "faoWaterNeedRanges". Write each number only once.
+- Keep numbers few. Current rotation: one number only, in how many years there were enough frost-free days. Alternative: what changes, then the new crop's years from "changedCropFit". For water, say "needs less water", "about the same water" or "needs more water" from "faoWaterNeedVsCurrent"; do not write the mm ranges. Write each number only once.
 - Do not repeat the crop list or the change text word for word; say it briefly in your own words.
 - Every number you write must appear in the JSON exactly as written there. Do not calculate, round, add up, or convert numbers. Do not write percentages.
 - Do not say which option is best and do not tell the farmer what to plant. Say what each option changes and what the numbers show.
 - If the farmer's priority is "Improve soil", say which options add nitrogen to the soil. If it is "Save water", say which options need less water.
 
 Language rules:
-- Very plain English, as for a 12-year-old. Sentences under 15 words. Everyday words.
-- Say "days between frosts" for the time from the last spring frost to the first autumn frost. Say "adds nitrogen to the soil" instead of "nitrogen-fixing legume". Say "water need" instead of "FAO water need".
-- Write numbers as digits, like "41 of 45 years" and "350-500 mm".
+- Very plain English, as for a 12-year-old who has never seen a chart. Sentences under 12 words. Everyday words only: no "rotation index", "vegetation", "FAO", "legume", "parameter".
+- Talk to the farmer as "you". Write crop names in lower case inside a sentence ("spring wheat", not "Spring wheat").
+- Say "enough frost-free days" for the time from the last spring frost to the first autumn frost. Say "can add nitrogen to the soil" for a pea-type crop.
+- Write numbers as digits, like "41 of 45 years".
 
 Sources:
-- Put one bracket at the end of each option line with the tags you used, from the JSON "sources" list only, for example [NASA POWER, C1]. Square brackets are only for these tags. Never name any other source, website, study, or organisation. Never write a web link.
+- Put exactly one bracket at the very end of each line with the tags you used, from the JSON "sources" list only, for example [NASA POWER, C1]. Never write a bracket twice on one line. Square brackets are only for these tags. Never name any other source, website, study, or organisation. Never write a web link.
 
 Format:
-- One line per option. Start it with "- ", the option title and a colon. At most 3 short sentences per line.
-- If the JSON has "landCondition", add one line before the last line that starts with "Land in this region:" and gives the eroded arable land in thousand ha, its share of arable land if it is not null, and how much of it is only slightly eroded, with the tag [L1]. Say it is a region-wide total from 1 November 2022, not the farmer's field. Do not link it to any option.
+- One line per option. Start it with "- ", the option title and a colon. At most 2 short sentences per line.
+- If the JSON has "landCondition", add one short line before the last line that starts with "Land in this region:" and gives only the eroded arable land in thousand ha (or its share if it is not null), with the tag [L1]. Say it is for the whole region, not your field. Do not link it to any option.
 - Then one last line that starts with "Before you decide:" and says to talk to an agronomist and names one limit from the JSON "limits" list.
-- At most 150 words in total. No headings, no bold, no other markdown.`;
+- At most 110 words in total. No headings, no bold, no other markdown.`;
 
 export function userPrompt(facts: SummaryFacts): string {
   return `Facts (JSON):\n${JSON.stringify(facts, null, 2)}`;
+}
+
+/**
+ * Small clean-ups the model gets wrong now and then: the same source bracket written twice on a line
+ * ("… [NASA POWER, C1]. [NASA POWER, C1]") and a space before a full stop. Changes no words or numbers.
+ */
+export function tidySummary(text: string): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      line
+        .replace(/(\[[^\]]+\])(\.?)(?:\s*\1(\.?))+/g, (_m, tag: string, p1: string, p2: string) => tag + (p1 || p2))
+        .replace(/\s+\./g, "."),
+    )
+    .join("\n");
 }
 
 const NUMBER = /\d+(?:[.,]\d+)?/g;

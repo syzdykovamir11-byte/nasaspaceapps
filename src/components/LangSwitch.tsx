@@ -18,6 +18,7 @@ export function LangSwitch() {
       role="radiogroup"
       aria-label={lang === "ru" ? "Язык" : lang === "kk" ? "Тіл" : "Language"}
       className={styles.track}
+      data-three=""
       style={{ gridTemplateColumns: `repeat(${OPTIONS.length}, var(--knob))` }}
     >
       <span className={styles.knob} aria-hidden="true" style={{ transform: `translateX(calc(var(--knob) * ${index}))` }} />
@@ -27,7 +28,7 @@ export function LangSwitch() {
           type="button"
           role="radio"
           aria-checked={lang === o.value}
-          aria-label={o.name}
+          aria-label={`${o.label}, ${o.name}`}
           lang={o.value}
           className={`${styles.icon} ${styles.langOption}`}
           onClick={() => setLang(o.value)}

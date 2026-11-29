@@ -31,7 +31,7 @@ const T = copy(
       `All eroded farmland: ${all} thousand ha (by water ${water}, by wind ${wind}).`,
     national: (pct: string) => `All of Kazakhstan: ${pct}% of land degraded (2019).`,
     noRegion:
-      "Land figures exist only for the saved towns' regions (Akmola, Kostanay, North Kazakhstan), not for a drawn field. Pick a saved town.",
+      "Land figures exist only for the saved towns' regions (Akmola, Kostanay, North Kazakhstan), not for your own point (drawn, typed or found in search). Pick a saved town.",
     source: (tag: string, title: string) => `Source ${tag}: ${title}`,
   },
   {
@@ -50,7 +50,7 @@ const T = copy(
       `Все с/х угодья с эрозией: ${all} тыс. га (смыв водой ${water}, выдувание ветром ${wind}).`,
     national: (pct: string) => `Весь Казахстан: ${pct}% земель деградировано (2019).`,
     noRegion:
-      "Данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для нарисованного поля. Выберите сохранённый город.",
+      "Данные о землях есть только для областей сохранённых городов (Акмолинская, Костанайская, Северо-Казахстанская), а не для своей точки (нарисованной, введённой или найденной в поиске). Выберите сохранённый город.",
     source: (tag: string, title: string) => `Источник ${tag}: ${title}`,
   },
   {
@@ -69,7 +69,7 @@ const T = copy(
       `Эрозияға ұшыраған барлық а/ш алқаптары: ${all} мың га (сумен шайылған ${water}, желмен ұшқан ${wind}).`,
     national: (pct: string) => `Бүкіл Қазақстан: жердің ${pct}%-ы тозған (2019).`,
     noRegion:
-      "Жер туралы деректер тек сақталған қалалардың облыстары үшін бар (Ақмола, Қостанай, Солтүстік Қазақстан), сызылған алқап үшін жоқ. Сақталған қаланы таңдаңыз.",
+      "Жер туралы деректер тек сақталған қалалардың облыстары үшін бар (Ақмола, Қостанай, Солтүстік Қазақстан), өз нүктеңіз үшін жоқ (сызылған, енгізілген немесе іздеуден табылған). Сақталған қаланы таңдаңыз.",
     source: (tag: string, title: string) => `Дереккөз ${tag}: ${title}`,
   },
 );
