@@ -1,4 +1,5 @@
 import type { Level } from "@/lib/indices/rank";
+import { Hint } from "./Hint";
 import type { SeasonSummary, ThreatResult } from "@/lib/indices/threats";
 import { formatDoy, type FrostDates } from "@/lib/crops/frostDates";
 import { ACTION_SOURCES, ACTIONS, type ActionSourceTag, type SourcedLine } from "@/lib/indices/actions";
@@ -283,7 +284,7 @@ export function ThreatItem({ threat, summary, series, onPickYear, frostDates, fr
           <SeasonHistory history={threat.history} year={summary.year} copy={c} onPickYear={onPickYear} />
           <p className={styles.compare}>
             {t.worse(r.asBadOrWorse, r.pastCount, others, c.compare)}{" "}
-            {t.spread(c.format(r.pastMedian), c.unit(r.pastMedian), c.format(r.pastMin), c.format(r.pastMax), c.unitUpto(r.pastMax))}
+            {t.spread(c.format(r.pastMedian), c.unit(r.pastMedian), c.format(r.pastMin), c.format(r.pastMax), c.unitUpto(r.pastMax))} <Hint term="middle" />
           </p>
           {/* Frost dates sit before the tips, so the frost tip's "row above" pointer is true here and in ActionsNow. */}
           {threat.id === "frost" && frostDates && (
@@ -404,17 +405,17 @@ const ANSWER = copy(
   {
     title: "In short",
     season: (year: number) => `Season ${year}`,
-    allNormal: "no rare problems: nothing was in the worst quarter of seasons here.",
-    sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (usually by ${med}).`,
-    frostFree: (med: number, min: number, max: number) => `Days without frost: usually about ${med} (from ${min} to ${max}).`,
+    allNormal: "no rare problems — nothing was in the worst quarter of seasons here.",
+    sow: (p9: string, med: string) => `Sowing: in 9 of 10 years the spring frosts were over by ${p9} (in a middle year by ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Days without frost: about ${med} in a middle year (from ${min} to ${max}).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
   {
     title: "Коротко",
     season: (year: number) => `Сезон ${year}`,
-    allNormal: "без редких проблем: ни один показатель не попал в худшую четверть сезонов здесь.",
-    sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (обычно к ${med}).`,
-    frostFree: (med: number, min: number, max: number) => `Дней без заморозков: обычно около ${med} (от ${min} до ${max}).`,
+    allNormal: "без редких проблем — ни один показатель не попал в худшую четверть сезонов здесь.",
+    sow: (p9: string, med: string) => `Посев: в 9 годах из 10 весенние заморозки заканчивались к ${p9} (в средний год к ${med}).`,
+    frostFree: (med: number, min: number, max: number) => `Дней без заморозков: около ${med} в средний год (от ${min} до ${max}).`,
     source: (period: string) => `NASA POWER, ${period}.`,
   },
 );
@@ -459,10 +460,10 @@ export function SeasonAnswer({
         </li>
         {frostDates && (
           <li className={styles.answerItem}>
-            {a.sow(formatDoy(frostDates.spring9of10, lang), formatDoy(frostDates.springMedian, lang))}
+            {a.sow(formatDoy(frostDates.spring9of10, lang), formatDoy(frostDates.springMedian, lang))} <Hint term="nineOfTen" />
           </li>
         )}
-        {frostFree && <li className={styles.answerItem}>{a.frostFree(frostFree.median, frostFree.min, frostFree.max)}</li>}
+        {frostFree && <li className={styles.answerItem}>{a.frostFree(frostFree.median, frostFree.min, frostFree.max)} <Hint term="frostFree" /></li>}
       </ul>
       {(frostDates || frostFree) && <p className={styles.answerSource}>{a.source(period)}</p>}
     </section>

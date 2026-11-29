@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "./Hint";
 import { useId, useMemo, useRef } from "react";
 import { sowingCheck, type FrostFreeYear } from "@/lib/crops/frost";
 import { formatDoy, frostDates } from "@/lib/crops/frostDates";
@@ -233,7 +234,7 @@ export function SowingCheck({ ffy, lat, input, onChange, defaultDays }: Props) {
         <p className={styles.hint}>{t.dragHint}</p>
       </div>
 
-      <p className={styles.line}>{t.spring(formatDoy(dates.springMedian, lang), formatDoy(dates.spring9of10, lang))}</p>
+      <p className={styles.line}>{t.spring(formatDoy(dates.springMedian, lang), formatDoy(dates.spring9of10, lang))} <Hint term="nineOfTen" /></p>
       <p className={styles.line}>{t.autumn(formatDoy(dates.autumnMedian, lang), formatDoy(dates.autumn9of10, lang))}</p>
       <p className={styles.source}>{t.datesSource(period)}</p>
 

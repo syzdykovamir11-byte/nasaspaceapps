@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "@/components/Hint";
 import dynamic from "next/dynamic";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { LangSwitch } from "@/components/LangSwitch";
@@ -628,7 +629,7 @@ export default function Home() {
 
   const viewBlock = (
     <section aria-labelledby="view" className={styles.block}>
-      <h2 id="view">{t.mapView}</h2>
+      <h2 id="view">{t.mapView} <Hint term="greenness" /></h2>
       <ViewSwitch
         mode={viewMode}
         onChange={(m) => {
@@ -781,7 +782,7 @@ export default function Home() {
           <button type="button" className={styles.continueButton} onClick={compareCrops}>
             {t.compareCrops}
           </button>
-          <h3 className={styles.healthTitle}>{t.fieldHealth}</h3>
+          <h3 className={styles.healthTitle}>{t.fieldHealth} <Hint term="levels" /></h3>
           <p className={styles.sourceLine}>{t.sourceLine(fullDate(lang, series.data.end))}</p>
           <ul className={threatStyles.rows}>
             {summary.threats.map((th) => (

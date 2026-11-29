@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint } from "./Hint";
 import { useMemo, useState } from "react";
 import { CROP_BY_ID, CROPS, SOURCES, type SourceTag } from "@/lib/crops/crops";
 import { frostFreeByYear } from "@/lib/crops/frost";
@@ -356,7 +357,7 @@ export function RotationSection({ series, input, onChange }: Props) {
 
   return (
     <section aria-labelledby="rotations" className={styles.section}>
-      <h2 id="rotations">{t.compare}</h2>
+      <h2 id="rotations">{t.compare} <Hint term="rotation" /></h2>
       {series && ffy.length === 0 && (
         <p className={styles.note}>
           {t.noYear}
