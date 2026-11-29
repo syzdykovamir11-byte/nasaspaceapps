@@ -1,6 +1,7 @@
 "use client";
 
 import { Hint } from "@/components/Hint";
+import { PlaceSearch } from "@/components/PlaceSearch";
 import dynamic from "next/dynamic";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { LangSwitch } from "@/components/LangSwitch";
@@ -236,7 +237,7 @@ export default function Home() {
   const [summerImagery, setSummerImagery] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [draft, setDraft] = useState<LatLon[]>([]);
-  const [field, setField] = useState<{ ring: LatLon[] | null; center: LatLon; areaHa: number | null } | null>(null);
+  const [field, setField] = useState<{ ring: LatLon[] | null; center: LatLon; areaHa: number | null; name?: string } | null>(null);
   const [drawError, setDrawError] = useState<string | null>(null);
   const [mapZoom, setMapZoom] = useState(0);
   // null = the latest complete season. A new place resets it (see choose()).
@@ -310,7 +311,8 @@ export default function Home() {
         const lon = Number(q.get("lon"));
         // Number("") is 0, so empty values must not count as a point at 0, 0.
         if (!place && q.get("lat")?.trim() && q.get("lon")?.trim() && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-          setField({ ring: null, center: [lat, lon], areaHa: null });
+          const name = q.get("name")?.trim().slice(0, 80);
+          setField({ ring: null, center: [lat, lon], areaHa: null, ...(name ? { name } : {}) });
           setSelected("field");
         }
         const int = (k: string, lo: number, hi: number) => {
@@ -344,7 +346,7 @@ export default function Home() {
         ? loadLiveSeries(
             field.center[0],
             field.center[1],
-            "Your field",
+            field.name ?? "Your field",
             ac.signal,
           )
         : loadCachedSeries(selected, ac.signal);
@@ -393,6 +395,7 @@ export default function Home() {
     if (selected === "field" && field) {
       q.set("lat", field.center[0].toFixed(4));
       q.set("lon", field.center[1].toFixed(4));
+      if (field.name) q.set("name", field.name);
     } else if (selected && !example) q.set("place", selected);
     // Only a season that is actually shown: an unknown year from a link falls back to the latest and is dropped.
     if (selected && !example && seasonYear !== null && summary?.year === seasonYear) q.set("season", String(seasonYear));
@@ -412,7 +415,7 @@ export default function Home() {
   const shareUrl = typeof window === "undefined" ? "" : `${window.location.origin}${window.location.pathname}${shareQuery ? `?${shareQuery}` : ""}`;
   const selectedPoint =
     selected === "field"
-      ? { id: "field", label: t.yourField, region: "", lat: field?.center[0] ?? 0, lon: field?.center[1] ?? 0 }
+      ? { id: "field", label: field?.name ?? t.yourField, region: "", lat: field?.center[0] ?? 0, lon: field?.center[1] ?? 0 }
       : points.state === "ready"
         ? points.data.find((p) => p.id === selected)
         : undefined;
@@ -603,6 +606,14 @@ export default function Home() {
               </li>
             ))}
           </ul>
+          <PlaceSearch
+            onPick={(name, lat, lon) => {
+              // A found village or the farmer's location is checked at once, like a typed point (live NASA POWER).
+              setField({ ring: null, center: [lat, lon], areaHa: null, name });
+              setDrawing(false);
+              choose("field");
+            }}
+          />
           <FieldTools
             drawing={drawing}
             draftCount={draft.length}

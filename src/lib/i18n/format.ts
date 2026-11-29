@@ -50,6 +50,8 @@ export const PLACE_RU: Record<string, { label: string; region: string }> = {
 };
 
 export function placeLabel(lang: Lang, id: string, fallback: string): string {
+  // A found village or "My location" keeps its own name; only an unnamed own field becomes "Your field".
+  if (id === "field" && fallback !== "Your field") return fallback;
   return lang === "ru" ? (PLACE_RU[id]?.label ?? fallback) : fallback;
 }
 export function placeRegion(lang: Lang, id: string, fallback: string): string {

@@ -252,7 +252,7 @@ export function FieldTools({
   draftCount: number;
   zoomOk: boolean;
   drawError: string | null;
-  field: { areaHa: number | null; center: LatLon } | null;
+  field: { areaHa: number | null; center: LatLon; name?: string } | null;
   onStart: () => void;
   onFinish: () => void;
   onUndo: () => void;
@@ -339,7 +339,7 @@ export function FieldTools({
       {step === "field" && field && (
         <div className={styles.fieldCard}>
           <p ref={fieldRef} tabIndex={-1}>
-            <strong>{t.yourField}</strong>
+            <strong>{field.name ?? t.yourField}</strong>
             {field.areaHa !== null && <> · {field.areaHa >= 10 ? Math.round(field.areaHa) : field.areaHa.toFixed(1)}&nbsp;{t.ha}</>}
           </p>
           <details className={styles.more}>

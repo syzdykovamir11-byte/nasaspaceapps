@@ -109,3 +109,6 @@ for (const p of POINTS) {
 }
 
 writeFileSync(join(OUT, "points.json"), JSON.stringify(pointIndex));
+
+// Town and village names for the offline place search (GeoNames, built by scripts/build-settlements.mjs).
+writeFileSync(join(OUT, "settlements.json"), readFileSync(join(SRC, "places", "settlements.json")));

@@ -29,3 +29,10 @@ Source product by period: the full-range file header lists MERRA2, GEOSIT and PO
 - Mean annual precipitation summed from daily PRECTOTCORR for 1991–2020: 351 mm (Astana), 386 mm (Kokshetau), 371 mm (Kostanay), 432 mm (Petropavl).
 
 The check script is not part of the app. Re-run the checks whenever these files are replaced.
+
+## places/settlements.json — village search (names and coordinates only)
+GeoNames (https://www.geonames.org), CC BY 4.0, downloaded 2026-11-29: `KZ.zip` and `alternatenames/KZ.zip`.
+Built by `node scripts/build-settlements.mjs <dir> 2026-11-29`: populated places (not town sections, historical or
+abandoned places) in Akmola, Kostanay and North Kazakhstan regions, Russian/Kazakh names from the alternate names,
+nearest large town (population ≥ 20 000) and distance rounded to 5 km. 2 722 places. No weather or other value comes
+from this file; a chosen village is checked live with NASA POWER, like a typed point.
